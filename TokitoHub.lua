@@ -4,7 +4,7 @@
 -- ============================================================
 local __TOKITO_ENV = getgenv()
 local __TOKITO_COREGUI = game:GetService("CoreGui")
-local __TOKITO_VERSION = 14
+local __TOKITO_VERSION = 16
 local __TOKITO_EXISTING = __TOKITO_COREGUI:FindFirstChild("TokitoHub")
 
 if __TOKITO_EXISTING then
@@ -385,7 +385,7 @@ contentTopShade.BorderSizePixel=0
 contentTopShade.ZIndex=2
 local sections={}
 local buttons={}
-local order={"STEAL","MUSICA","PERSONALIZACION","VISUALES","TEXTURAS","OPTIMIZACIÓN","MOVILIDAD","UTILIDADES","GENERAL"}
+local order={"STEAL","PinPon","MUSICA","PERSONALIZACION","Toggles","VISUALES","TEXTURAS","OPTIMIZACIÓN","MOVILIDAD","UTILIDADES","GENERAL"}
 local current="STEAL"
 
 local function makeSection(name)
@@ -414,52 +414,52 @@ local function makeSection(name)
  tab.Size=UDim2.new(1,0,0,38)
  tab.Text=name
  tab.Font=Enum.Font.GothamBlack
- tab.TextSize=12
- tab.TextColor3=Color3.fromRGB(232,242,255)
- tab.TextStrokeColor3=Color3.fromRGB(0,18,42)
- tab.TextStrokeTransparency=.42
- tab.BackgroundColor3=Color3.fromRGB(17,27,46)
+ tab.TextSize=13
+ tab.TextColor3=Color3.fromRGB(242,250,255)
+ tab.TextStrokeColor3=Color3.fromRGB(0,38,88)
+ tab.TextStrokeTransparency=.22
+ tab.BackgroundColor3=Color3.fromRGB(12,31,55)
  tab.BorderSizePixel=0
  tab.AutoButtonColor=false
  Instance.new("UICorner",tab).CornerRadius=UDim.new(0,9)
 
  local tabStroke=Instance.new("UIStroke",tab)
  tabStroke.Name="RGBStroke"
- tabStroke.Thickness=1.35
- tabStroke.Transparency=.46
- tabStroke.Color=Color3.fromRGB(20,85,155)
+ tabStroke.Thickness=1.45
+ tabStroke.Transparency=.24
+ tabStroke.Color=Color3.fromRGB(0,135,235)
 
  local tabGrad=Instance.new("UIGradient",tab)
  tabGrad.Rotation=0
  tabGrad.Color=ColorSequence.new({
-  ColorSequenceKeypoint.new(0,Color3.fromRGB(24,43,68)),
-  ColorSequenceKeypoint.new(.5,Color3.fromRGB(16,31,53)),
-  ColorSequenceKeypoint.new(1,Color3.fromRGB(11,23,40))
+  ColorSequenceKeypoint.new(0,Color3.fromRGB(20,53,86)),
+  ColorSequenceKeypoint.new(.5,Color3.fromRGB(12,35,64)),
+  ColorSequenceKeypoint.new(1,Color3.fromRGB(8,24,47))
  })
 
  local tabAccent=Instance.new("Frame",tab)
  tabAccent.Name="RGBAccent"
  tabAccent.Size=UDim2.new(0,3,1,-10)
  tabAccent.Position=UDim2.new(0,4,0,5)
- tabAccent.BackgroundColor3=Color3.fromRGB(15,70,135)
+ tabAccent.BackgroundColor3=Color3.fromRGB(0,145,255)
  tabAccent.BorderSizePixel=0
- tabAccent.BackgroundTransparency=.58
+ tabAccent.BackgroundTransparency=.30
  tabAccent.ZIndex=2
  Instance.new("UICorner",tabAccent).CornerRadius=UDim.new(1,0)
 
  local accentGrad=Instance.new("UIGradient",tabAccent)
  accentGrad.Rotation=90
  accentGrad.Color=ColorSequence.new({
-  ColorSequenceKeypoint.new(0,Color3.fromRGB(5,30,85)),
-  ColorSequenceKeypoint.new(.5,Color3.fromRGB(20,85,155)),
-  ColorSequenceKeypoint.new(1,Color3.fromRGB(5,45,115))
+  ColorSequenceKeypoint.new(0,Color3.fromRGB(0,90,210)),
+  ColorSequenceKeypoint.new(.5,Color3.fromRGB(30,205,255)),
+  ColorSequenceKeypoint.new(1,Color3.fromRGB(0,115,255))
  })
 
  local accentGlow=Instance.new("UIStroke",tabAccent)
  accentGlow.Name="RGBGlow"
  accentGlow.Thickness=2
- accentGlow.Transparency=.78
- accentGlow.Color=Color3.fromRGB(25,95,175)
+ accentGlow.Transparency=.52
+ accentGlow.Color=Color3.fromRGB(0,155,255)
 
  sections[name]=page
  buttons[name]=tab
@@ -474,22 +474,37 @@ local function makeSection(name)
   for n,b in pairs(buttons) do
    local active=(n==name)
 
-   b.BackgroundColor3=active and Color3.fromRGB(18,42,72) or Color3.fromRGB(12,22,38)
-   b.TextColor3=active and Color3.fromRGB(255,255,255) or Color3.fromRGB(220,235,252)
+   b.BackgroundColor3=active and Color3.fromRGB(0,72,132) or Color3.fromRGB(10,27,49)
+   b.TextColor3=active and Color3.fromRGB(255,255,255) or Color3.fromRGB(220,242,255)
+   b.TextStrokeColor3=Color3.fromRGB(0,35,90)
+   b.TextStrokeTransparency=active and .12 or .25
+
+   local tabGradient=b:FindFirstChildOfClass("UIGradient")
+   if tabGradient then
+    tabGradient.Color=active and ColorSequence.new({
+     ColorSequenceKeypoint.new(0,Color3.fromRGB(0,100,185)),
+     ColorSequenceKeypoint.new(.5,Color3.fromRGB(0,62,125)),
+     ColorSequenceKeypoint.new(1,Color3.fromRGB(0,38,88))
+    }) or ColorSequence.new({
+     ColorSequenceKeypoint.new(0,Color3.fromRGB(20,49,79)),
+     ColorSequenceKeypoint.new(.5,Color3.fromRGB(12,32,57)),
+     ColorSequenceKeypoint.new(1,Color3.fromRGB(8,22,41))
+    })
+   end
 
    local bs=b:FindFirstChild("RGBStroke")
    if bs then
-    bs.Transparency=active and .08 or .34
-    bs.Thickness=active and 2 or 1.35
+    bs.Transparency=active and .035 or .22
+    bs.Thickness=active and 2 or 1.45
    end
 
    local ac=b:FindFirstChild("RGBAccent")
    if ac then
-    ac.BackgroundTransparency=active and .02 or .38
+    ac.BackgroundTransparency=active and .01 or .22
 
     local glow=ac:FindFirstChild("RGBGlow")
     if glow then
-     glow.Transparency=active and .14 or .55
+     glow.Transparency=active and .10 or .38
     end
    end
   end
@@ -501,9 +516,212 @@ for _,n in ipairs(order) do
 end
 
 -- ============================================================
+-- TOGGLES / INFO DE BOTONES FLOTANTES
+-- ============================================================
+local updateNoTurretSectionCard
+local noTurretSectionStatus
+local noTurretSectionButton
+
+do
+ local page = sections.Toggles
+ if page then
+  local intro = Instance.new("Frame", page)
+  intro.Name = "FloatingTogglesOverview"
+  intro.Size = UDim2.new(1, 0, 0, 70)
+  intro.BackgroundColor3 = Color3.fromRGB(7, 23, 43)
+  intro.BorderSizePixel = 0
+  Instance.new("UICorner", intro).CornerRadius = UDim.new(0, 12)
+  local introStroke = Instance.new("UIStroke", intro)
+  introStroke.Thickness = 1.35
+  introStroke.Color = Color3.fromRGB(0, 155, 240)
+  introStroke.Transparency = 0.16
+  local introGradient = Instance.new("UIGradient", intro)
+  introGradient.Rotation = 0
+  introGradient.Color = ColorSequence.new({
+   ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 43, 76)),
+   ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 18, 35))
+  })
+  local introTitle = Instance.new("TextLabel", intro)
+  introTitle.BackgroundTransparency = 1
+  introTitle.Position = UDim2.new(0, 14, 0, 9)
+  introTitle.Size = UDim2.new(1, -24, 0, 19)
+  introTitle.Text = "ACCESOS FLOTANTES"
+  introTitle.TextColor3 = Color3.fromRGB(235, 249, 255)
+  introTitle.Font = Enum.Font.GothamBlack
+  introTitle.TextSize = 11
+  introTitle.TextXAlignment = Enum.TextXAlignment.Left
+  local introBody = Instance.new("TextLabel", intro)
+  introBody.BackgroundTransparency = 1
+  introBody.Position = UDim2.new(0, 14, 0, 30)
+  introBody.Size = UDim2.new(1, -25, 0, 31)
+  introBody.Text = "Activa y personaliza aquí los botones rápidos que puedes mover por la pantalla."
+  introBody.TextColor3 = Color3.fromRGB(145, 194, 225)
+  introBody.Font = Enum.Font.Gotham
+  introBody.TextSize = 9
+  introBody.TextWrapped = true
+  introBody.TextXAlignment = Enum.TextXAlignment.Left
+  introBody.TextYAlignment = Enum.TextYAlignment.Top
+
+  local card = Instance.new("Frame", page)
+  card.Name = "NoTurretToggleCard"
+  card.Size = UDim2.new(1, 0, 0, 76)
+  card.BackgroundColor3 = Color3.fromRGB(7, 23, 43)
+  card.BorderSizePixel = 0
+  Instance.new("UICorner", card).CornerRadius = UDim.new(0, 12)
+  local cardStroke = Instance.new("UIStroke", card)
+  cardStroke.Thickness = 1.35
+  cardStroke.Color = Color3.fromRGB(0, 150, 235)
+  cardStroke.Transparency = 0.18
+  local cardGradient = Instance.new("UIGradient", card)
+  cardGradient.Rotation = 0
+  cardGradient.Color = ColorSequence.new({
+   ColorSequenceKeypoint.new(0, Color3.fromRGB(9, 36, 65)),
+   ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 17, 33))
+  })
+  local cardTitle = Instance.new("TextLabel", card)
+  cardTitle.BackgroundTransparency = 1
+  cardTitle.Position = UDim2.new(0, 14, 0, 9)
+  cardTitle.Size = UDim2.new(1, -132, 0, 21)
+  cardTitle.Text = "NO TORRETA"
+  cardTitle.TextColor3 = Color3.fromRGB(245, 250, 255)
+  cardTitle.Font = Enum.Font.GothamBlack
+  cardTitle.TextSize = 12
+  cardTitle.TextXAlignment = Enum.TextXAlignment.Left
+  local cardSub = Instance.new("TextLabel", card)
+  cardSub.BackgroundTransparency = 1
+  cardSub.Position = UDim2.new(0, 14, 0, 32)
+  cardSub.Size = UDim2.new(1, -132, 0, 30)
+  cardSub.Text = "Activa Anti Torreta normal y muestra el botón flotante"
+  cardSub.TextColor3 = Color3.fromRGB(135, 190, 225)
+  cardSub.Font = Enum.Font.Gotham
+  cardSub.TextSize = 8
+  cardSub.TextWrapped = true
+  cardSub.TextXAlignment = Enum.TextXAlignment.Left
+  cardSub.TextYAlignment = Enum.TextYAlignment.Top
+  noTurretSectionStatus = Instance.new("TextLabel", card)
+  noTurretSectionStatus.BackgroundTransparency = 1
+  noTurretSectionStatus.Position = UDim2.new(0, 14, 1, -23)
+  noTurretSectionStatus.Size = UDim2.new(1, -140, 0, 15)
+  noTurretSectionStatus.Text = "ESTADO: DESACTIVADO"
+  noTurretSectionStatus.TextColor3 = Color3.fromRGB(145, 160, 180)
+  noTurretSectionStatus.Font = Enum.Font.GothamBold
+  noTurretSectionStatus.TextSize = 8
+  noTurretSectionStatus.TextXAlignment = Enum.TextXAlignment.Left
+  noTurretSectionButton = Instance.new("TextButton", card)
+  noTurretSectionButton.Name = "NoTurretControl"
+  noTurretSectionButton.Size = UDim2.fromOffset(102, 38)
+  noTurretSectionButton.Position = UDim2.new(1, -113, 0.5, -19)
+  noTurretSectionButton.BackgroundColor3 = Color3.fromRGB(13, 48, 76)
+  noTurretSectionButton.BorderSizePixel = 0
+  noTurretSectionButton.AutoButtonColor = false
+  noTurretSectionButton.Text = "ACTIVAR"
+  noTurretSectionButton.TextColor3 = Color3.fromRGB(239, 249, 255)
+  noTurretSectionButton.Font = Enum.Font.GothamBlack
+  noTurretSectionButton.TextSize = 9
+  Instance.new("UICorner", noTurretSectionButton).CornerRadius = UDim.new(0, 9)
+  local actionStroke = Instance.new("UIStroke", noTurretSectionButton)
+  actionStroke.Thickness = 1.1
+  actionStroke.Transparency = 0.15
+  actionStroke.Color = Color3.fromRGB(0, 180, 255)
+
+  updateNoTurretSectionCard = function(enabled)
+   enabled = enabled == true
+   if noTurretSectionStatus and noTurretSectionStatus.Parent then
+    noTurretSectionStatus.Text = enabled and "ESTADO: ACTIVADO" or "ESTADO: DESACTIVADO"
+    noTurretSectionStatus.TextColor3 = enabled and Color3.fromRGB(255, 108, 116) or Color3.fromRGB(145, 160, 180)
+   end
+   if noTurretSectionButton and noTurretSectionButton.Parent then
+    noTurretSectionButton.Text = enabled and "DESACTIVAR" or "ACTIVAR"
+    noTurretSectionButton.BackgroundColor3 = enabled and Color3.fromRGB(115, 27, 42) or Color3.fromRGB(13, 48, 76)
+   end
+  end
+  noTurretSectionButton.Activated:Connect(function()
+   local toggleFunction = __TOKITO_ENV.__TokitoToggleNoTurret
+   if type(toggleFunction) == "function" then
+    pcall(toggleFunction)
+   end
+  end)
+  updateNoTurretSectionCard(false)
+ end
+end
+
+-- Mostrar esta explicación solo una vez, durante cuatro segundos.
+do
+ local tab = buttons.Toggles
+ if tab then
+  tab.MouseButton1Click:Connect(function()
+   if Config.TogglesIntroShown == true then return end
+   Config.TogglesIntroShown = true
+   saveConfig()
+
+   local notice = Instance.new("Frame", gui)
+   notice.Name = "TogglesFirstVisitNotice"
+   notice.AnchorPoint = Vector2.new(0.5, 0)
+   notice.Position = UDim2.new(0.5, 0, 0, 16)
+   notice.Size = UDim2.fromOffset(306, 82)
+   notice.BackgroundColor3 = Color3.fromRGB(5, 18, 34)
+   notice.BackgroundTransparency = 0.04
+   notice.BorderSizePixel = 0
+   notice.ZIndex = 2000
+   Instance.new("UICorner", notice).CornerRadius = UDim.new(0, 14)
+   local noticeStroke = Instance.new("UIStroke", notice)
+   noticeStroke.Thickness = 1.7
+   noticeStroke.Color = Color3.fromRGB(0, 185, 255)
+   noticeStroke.Transparency = 0.05
+   local noticeGrad = Instance.new("UIGradient", notice)
+   noticeGrad.Rotation = 0
+   noticeGrad.Color = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(11, 48, 79)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 15, 30))
+   })
+   local noticeTitle = Instance.new("TextLabel", notice)
+   noticeTitle.BackgroundTransparency = 1
+   noticeTitle.Position = UDim2.new(0, 14, 0, 10)
+   noticeTitle.Size = UDim2.new(1, -25, 0, 20)
+   noticeTitle.Text = "SECCIÓN TOGGLES"
+   noticeTitle.TextColor3 = Color3.fromRGB(242, 250, 255)
+   noticeTitle.Font = Enum.Font.GothamBlack
+   noticeTitle.TextSize = 12
+   noticeTitle.TextXAlignment = Enum.TextXAlignment.Left
+   noticeTitle.ZIndex = 2001
+   local noticeBody = Instance.new("TextLabel", notice)
+   noticeBody.BackgroundTransparency = 1
+   noticeBody.Position = UDim2.new(0, 14, 0, 33)
+   noticeBody.Size = UDim2.new(1, -26, 0, 36)
+   noticeBody.Text = "Aquí están los botones flotantes de algunas opciones. Puedes activarlos, moverlos y personalizarlos."
+   noticeBody.TextColor3 = Color3.fromRGB(165, 205, 232)
+   noticeBody.Font = Enum.Font.GothamMedium
+   noticeBody.TextSize = 9
+   noticeBody.TextWrapped = true
+   noticeBody.TextXAlignment = Enum.TextXAlignment.Left
+   noticeBody.ZIndex = 2001
+   notice.Position = UDim2.new(0.5, 0, 0, 6)
+   notice.BackgroundTransparency = 0.2
+   TweenService:Create(notice, TweenInfo.new(0.2, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), {
+    Position = UDim2.new(0.5, 0, 0, 16), BackgroundTransparency = 0.04
+   }):Play()
+   task.delay(3.65, function()
+    if not notice or not notice.Parent then return end
+    local fade = TweenService:Create(notice, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+     BackgroundTransparency = 1
+    })
+    pcall(function()
+     TweenService:Create(noticeStroke, TweenInfo.new(0.3), {Transparency = 1}):Play()
+    end)
+    fade.Completed:Connect(function()
+     if notice and notice.Parent then notice:Destroy() end
+    end)
+    fade:Play()
+   end)
+  end)
+ end
+end
+
+-- ============================================================
 -- PERSONALIZACION / LANDING CARD
 -- ============================================================
 local openDefenderCustomizer
+local openNoTurretCustomizer
 
 do
  local page=sections.PERSONALIZACION
@@ -581,16 +799,79 @@ do
     pcall(opener)
    end
   end)
+
+  local turretCard = Instance.new("TextButton", page)
+  turretCard.Name = "NoTurretCustomizationCard"
+  turretCard.Size = UDim2.new(1, 0, 0, 58)
+  turretCard.BackgroundColor3 = Color3.fromRGB(28, 20, 39)
+  turretCard.BorderSizePixel = 0
+  turretCard.AutoButtonColor = false
+  turretCard.Text = ""
+  Instance.new("UICorner", turretCard).CornerRadius = UDim.new(0, 11)
+  local turretStroke = Instance.new("UIStroke", turretCard)
+  turretStroke.Thickness = 1.5
+  turretStroke.Transparency = 0.18
+  turretStroke.Color = Color3.fromRGB(255, 72, 93)
+  local turretGrad = Instance.new("UIGradient", turretCard)
+  turretGrad.Rotation = 0
+  turretGrad.Color = ColorSequence.new({
+   ColorSequenceKeypoint.new(0, Color3.fromRGB(55, 21, 39)),
+   ColorSequenceKeypoint.new(1, Color3.fromRGB(18, 14, 29))
+  })
+  local turretAccent = Instance.new("Frame", turretCard)
+  turretAccent.Size = UDim2.new(0, 3, 1, -14)
+  turretAccent.Position = UDim2.new(0, 5, 0, 7)
+  turretAccent.BackgroundColor3 = Color3.fromRGB(255, 61, 85)
+  turretAccent.BorderSizePixel = 0
+  Instance.new("UICorner", turretAccent).CornerRadius = UDim.new(1, 0)
+  local turretTitle = Instance.new("TextLabel", turretCard)
+  turretTitle.BackgroundTransparency = 1
+  turretTitle.Size = UDim2.new(1, -82, 0, 20)
+  turretTitle.Position = UDim2.new(0, 16, 0, 7)
+  turretTitle.Text = "NO TORRETA"
+  turretTitle.TextColor3 = Color3.fromRGB(255, 245, 248)
+  turretTitle.Font = Enum.Font.GothamBold
+  turretTitle.TextSize = 12
+  turretTitle.TextXAlignment = Enum.TextXAlignment.Left
+  local turretSubtitle = Instance.new("TextLabel", turretCard)
+  turretSubtitle.BackgroundTransparency = 1
+  turretSubtitle.Size = UDim2.new(1, -82, 0, 18)
+  turretSubtitle.Position = UDim2.new(0, 16, 0, 29)
+  turretSubtitle.Text = "Forma • colores • tamaño • posición"
+  turretSubtitle.TextColor3 = Color3.fromRGB(224, 158, 175)
+  turretSubtitle.Font = Enum.Font.Gotham
+  turretSubtitle.TextSize = 8
+  turretSubtitle.TextXAlignment = Enum.TextXAlignment.Left
+  local turretArrow = Instance.new("TextLabel", turretCard)
+  turretArrow.BackgroundTransparency = 1
+  turretArrow.Size = UDim2.fromOffset(34, 34)
+  turretArrow.Position = UDim2.new(1, -41, 0.5, -17)
+  turretArrow.Text = ">"
+  turretArrow.TextColor3 = Color3.fromRGB(255, 105, 126)
+  turretArrow.Font = Enum.Font.GothamBold
+  turretArrow.TextSize = 19
+  turretCard.MouseEnter:Connect(function()
+   TweenService:Create(turretCard, TweenInfo.new(0.14, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(54, 22, 40)}):Play()
+   TweenService:Create(turretStroke, TweenInfo.new(0.14, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Transparency = 0.02, Thickness = 2}):Play()
+  end)
+  turretCard.MouseLeave:Connect(function()
+   TweenService:Create(turretCard, TweenInfo.new(0.16, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {BackgroundColor3 = Color3.fromRGB(28, 20, 39)}):Play()
+   TweenService:Create(turretStroke, TweenInfo.new(0.16, Enum.EasingStyle.Quart, Enum.EasingDirection.Out), {Transparency = 0.18, Thickness = 1.5}):Play()
+  end)
+  turretCard.Activated:Connect(function()
+   local opener = __TOKITO_ENV.__TokitoOpenNoTurretCustomizer
+   if type(opener) == "function" then pcall(opener) end
+  end)
  end
 end
 
 local sectionRgbConnection=RunService.RenderStepped:Connect(function()
  local pulse=(math.sin(tick()*2.2)+1)/2
- local darkA=Color3.fromRGB(4,24,58)
- local darkB=Color3.fromRGB(10,48,92)
- local darkC=Color3.fromRGB(22,78,130)
+ local darkA=Color3.fromRGB(0,82,185)
+ local darkB=Color3.fromRGB(0,155,235)
+ local darkC=Color3.fromRGB(75,220,255)
  local borderColor=darkA:Lerp(darkC,pulse)
- local accentColor=darkB:Lerp(darkC,pulse*.72)
+ local accentColor=darkB:Lerp(darkC,pulse*.82)
 
  for _,n in ipairs(order) do
   local b=buttons[n]
@@ -598,18 +879,25 @@ local sectionRgbConnection=RunService.RenderStepped:Connect(function()
    local active=(n==current)
 
    local bs=b:FindFirstChild("RGBStroke")
+   b.TextColor3=active and Color3.fromRGB(255,255,255) or Color3.fromRGB(220,242,255)
+   b.TextStrokeColor3=Color3.fromRGB(0,24,70)
+   b.TextStrokeTransparency=active and .10 or .24
+
    if bs then
     bs.Color=active and accentColor or borderColor
-    bs.Thickness=active and 2 or 1.35
+    bs.Transparency=active and .025 or .20
+    bs.Thickness=active and 2 or 1.45
    end
 
    local ac=b:FindFirstChild("RGBAccent")
    if ac then
     ac.BackgroundColor3=active and darkC or darkB
+    ac.BackgroundTransparency=active and .01 or .20
 
     local glow=ac:FindFirstChild("RGBGlow")
     if glow then
      glow.Color=active and accentColor or borderColor
+     glow.Transparency=active and .08 or .36
     end
    end
   end
@@ -617,21 +905,31 @@ local sectionRgbConnection=RunService.RenderStepped:Connect(function()
 end)
 
 sections[current].Visible=true
-buttons[current].BackgroundColor3=Color3.fromRGB(18,42,72)
+buttons[current].BackgroundColor3=Color3.fromRGB(0,72,132)
 buttons[current].TextColor3=Color3.fromRGB(255,255,255)
+buttons[current].TextStrokeColor3=Color3.fromRGB(0,24,70)
+buttons[current].TextStrokeTransparency=.10
+local initialTabGradient=buttons[current]:FindFirstChildOfClass("UIGradient")
+if initialTabGradient then
+ initialTabGradient.Color=ColorSequence.new({
+  ColorSequenceKeypoint.new(0,Color3.fromRGB(0,100,185)),
+  ColorSequenceKeypoint.new(.5,Color3.fromRGB(0,62,125)),
+  ColorSequenceKeypoint.new(1,Color3.fromRGB(0,38,88))
+ })
+end
 
 local currentStroke=buttons[current]:FindFirstChild("RGBStroke")
 if currentStroke then
- currentStroke.Transparency=.08
+ currentStroke.Transparency=.025
  currentStroke.Thickness=2
 end
 
 local currentAccent=buttons[current]:FindFirstChild("RGBAccent")
 if currentAccent then
- currentAccent.BackgroundTransparency=.02
+ currentAccent.BackgroundTransparency=.01
  local currentGlow=currentAccent:FindFirstChild("RGBGlow")
  if currentGlow then
-  currentGlow.Transparency=.14
+  currentGlow.Transparency=.08
  end
 end
 
@@ -1071,8 +1369,10 @@ end
 
 local function classify(name)
  local n=string.lower(tostring(name))
+ if n=="no torreta" then return "Toggles" end
  if n=="skip intro" then return "GENERAL" end
- if n=="anti gummy" or n=="anti boogie" or n=="anti paintball" or n=="Aimbot" or n=="auto capa" or n=="auto paintball" then return "STEAL" end
+ if n=="auto comprar" or n=="comprar al instante" or n=="freeze" or n=="freeze (beta)" then return "PinPon" end
+ if n=="anti gummy" or n=="anti boogie" or n=="anti paintball" or n=="aimbot" or n=="auto capa" or n=="auto paintball" then return "STEAL" end
  if n:find("fps") or n:find("booster") or n:find("anti lag") then return "OPTIMIZACIÓN" end
  if n:find("xray") or n:find("esp") then return "VISUALES" end
  if n:find("hold jump") or n:find("infinite jump") then return "STEAL" end
@@ -6732,6 +7032,11 @@ do
         ["Tokito_2025Muichiro"] = true
     }
 
+    local StealCleanCustomAimMode = false
+    local StealCleanCustomAimTarget = nil
+    local StealCleanAimCustomGui = nil
+    local StealCleanAimCustomMinimized = false
+
     local function StealCleanIsExcludedPlayer(targetPlayer)
         return targetPlayer ~= nil
             and StealCleanExcludedPlayerNames[targetPlayer.Name] == true
@@ -6934,6 +7239,22 @@ do
         local camera = workspace.CurrentCamera
 
         if not root or not camera then
+            return nil
+        end
+
+        if StealCleanCustomAimMode then
+            local selected = StealCleanCustomAimTarget
+            if not selected or selected == StealCleanLP or not selected.Parent
+                or StealCleanIsExcludedPlayer(selected) then
+                return nil
+            end
+            local selectedCharacter = selected.Character
+            local selectedRoot = selectedCharacter and selectedCharacter:FindFirstChild("HumanoidRootPart")
+            local selectedHumanoid = selectedCharacter and selectedCharacter:FindFirstChildOfClass("Humanoid")
+            if selectedRoot and selectedHumanoid and selectedHumanoid.Health > 0
+                and (selectedRoot.Position - root.Position).Magnitude <= 500 then
+                return selectedRoot
+            end
             return nil
         end
 
@@ -7237,6 +7558,295 @@ do
         StealCleanSetAntiPaintball(state)
     end)
 
+    local function StealCleanCreateAimCustomMenu()
+        if StealCleanAimCustomGui and StealCleanAimCustomGui.Parent then
+            StealCleanAimCustomGui.Enabled = true
+            return
+        end
+
+        StealCleanCustomAimMode = true
+        local gui = Instance.new("ScreenGui")
+        gui.Name = "TokitoAimCustom"
+        gui.ResetOnSpawn = false
+        gui.IgnoreGuiInset = true
+        gui.DisplayOrder = 1000002
+        pcall(function() gui.Parent = game:GetService("CoreGui") end)
+        if not gui.Parent then gui.Parent = StealCleanLP:WaitForChild("PlayerGui") end
+        StealCleanAimCustomGui = gui
+
+        local shadow = Instance.new("Frame")
+        shadow.Name = "AimCustomShadow"
+        shadow.Size = UDim2.fromOffset(326, 386)
+        shadow.Position = UDim2.new(0.5, -163, 0.5, -193)
+        shadow.BackgroundColor3 = Color3.fromRGB(0, 4, 12)
+        shadow.BackgroundTransparency = 0.22
+        shadow.BorderSizePixel = 0
+        shadow.Parent = gui
+        Instance.new("UICorner", shadow).CornerRadius = UDim.new(0, 22)
+
+        local frame = Instance.new("Frame")
+        frame.Name = "Main"
+        frame.Size = UDim2.fromOffset(320, 380)
+        frame.Position = UDim2.new(0.5, -160, 0.5, -190)
+        frame.BackgroundColor3 = Color3.fromRGB(5, 12, 25)
+        frame.BorderSizePixel = 0
+        frame.ClipsDescendants = true
+        frame.Parent = gui
+        Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 19)
+        local frameGradient = Instance.new("UIGradient", frame)
+        frameGradient.Rotation = 90
+        frameGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(12, 29, 52)),
+            ColorSequenceKeypoint.new(0.52, Color3.fromRGB(5, 13, 28)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(3, 8, 19))
+        })
+        local stroke = Instance.new("UIStroke", frame)
+        stroke.Thickness = 1.8
+        stroke.Color = Color3.fromRGB(0, 170, 255)
+        stroke.Transparency = 0.04
+        local gradient = Instance.new("UIGradient", stroke)
+        gradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 90, 255)),
+            ColorSequenceKeypoint.new(0.28, Color3.fromRGB(0, 215, 255)),
+            ColorSequenceKeypoint.new(0.52, Color3.fromRGB(104, 150, 255)),
+            ColorSequenceKeypoint.new(0.78, Color3.fromRGB(0, 215, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 90, 255))
+        })
+        local innerStroke = Instance.new("UIStroke", frame)
+        innerStroke.Thickness = 0.7
+        innerStroke.Transparency = 0.62
+        innerStroke.Color = Color3.fromRGB(111, 205, 255)
+
+        local header = Instance.new("Frame")
+        header.Size = UDim2.new(1, 0, 0, 56)
+        header.BackgroundColor3 = Color3.fromRGB(8, 27, 50)
+        header.BorderSizePixel = 0
+        header.Parent = frame
+        Instance.new("UICorner", header).CornerRadius = UDim.new(0, 18)
+        local headerGradient = Instance.new("UIGradient", header)
+        headerGradient.Rotation = 0
+        headerGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(8, 67, 116)),
+            ColorSequenceKeypoint.new(0.48, Color3.fromRGB(10, 39, 73)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 22, 45))
+        })
+        local headerAccent = Instance.new("Frame", header)
+        headerAccent.Size = UDim2.new(1, -26, 0, 2)
+        headerAccent.Position = UDim2.new(0, 13, 1, -2)
+        headerAccent.BackgroundColor3 = Color3.fromRGB(0, 186, 255)
+        headerAccent.BorderSizePixel = 0
+        local title = Instance.new("TextLabel")
+        title.Size = UDim2.new(1, -112, 0, 24)
+        title.Position = UDim2.fromOffset(14, 5)
+        title.BackgroundTransparency = 1
+        title.Text = "AIM CUSTOM"
+        title.TextColor3 = Color3.fromRGB(230, 248, 255)
+        title.Font = Enum.Font.GothamBlack
+        title.TextSize = 16
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        title.Parent = header
+        local titleSubtitle = Instance.new("TextLabel")
+        titleSubtitle.Size = UDim2.new(1, -112, 0, 15)
+        titleSubtitle.Position = UDim2.fromOffset(14, 30)
+        titleSubtitle.BackgroundTransparency = 1
+        titleSubtitle.Text = "CONTROL DE OBJETIVO"
+        titleSubtitle.TextColor3 = Color3.fromRGB(117, 200, 239)
+        titleSubtitle.Font = Enum.Font.GothamMedium
+        titleSubtitle.TextSize = 8
+        titleSubtitle.TextXAlignment = Enum.TextXAlignment.Left
+        titleSubtitle.Parent = header
+
+        local minimize = Instance.new("TextButton")
+        minimize.Size = UDim2.fromOffset(32, 32)
+        minimize.Position = UDim2.new(1, -76, 0, 12)
+        minimize.Text = "—"
+        minimize.Font = Enum.Font.GothamBlack
+        minimize.TextSize = 17
+        minimize.TextColor3 = Color3.fromRGB(230, 248, 255)
+        minimize.BackgroundColor3 = Color3.fromRGB(8, 60, 96)
+        minimize.BorderSizePixel = 0
+        minimize.AutoButtonColor = false
+        minimize.Parent = header
+        Instance.new("UICorner", minimize).CornerRadius = UDim.new(0, 10)
+        local minimizeStroke = Instance.new("UIStroke", minimize)
+        minimizeStroke.Thickness = 1
+        minimizeStroke.Transparency = 0.24
+        minimizeStroke.Color = Color3.fromRGB(0, 190, 255)
+        local close = Instance.new("TextButton")
+        close.Size = UDim2.fromOffset(32, 32)
+        close.Position = UDim2.new(1, -38, 0, 12)
+        close.Text = "×"
+        close.Font = Enum.Font.GothamBlack
+        close.TextSize = 20
+        close.TextColor3 = Color3.fromRGB(255, 255, 255)
+        close.BackgroundColor3 = Color3.fromRGB(75, 23, 42)
+        close.BorderSizePixel = 0
+        close.AutoButtonColor = false
+        close.Parent = header
+        Instance.new("UICorner", close).CornerRadius = UDim.new(0, 10)
+        local closeStroke = Instance.new("UIStroke", close)
+        closeStroke.Thickness = 1
+        closeStroke.Transparency = 0.25
+        closeStroke.Color = Color3.fromRGB(255, 81, 123)
+
+        local status = Instance.new("TextLabel")
+        status.Size = UDim2.new(1, -26, 0, 38)
+        status.Position = UDim2.fromOffset(13, 64)
+        status.BackgroundColor3 = Color3.fromRGB(7, 22, 40)
+        status.BorderSizePixel = 0
+        status.TextColor3 = Color3.fromRGB(210, 237, 255)
+        status.Font = Enum.Font.GothamMedium
+        status.TextSize = 10
+        status.TextWrapped = true
+        status.Text = "Selecciona un jugador para fijar el objetivo. Toca de nuevo para deseleccionar."
+        status.Parent = frame
+        Instance.new("UICorner", status).CornerRadius = UDim.new(0, 10)
+        local statusStroke = Instance.new("UIStroke", status)
+        statusStroke.Thickness = 0.8
+        statusStroke.Transparency = 0.55
+        statusStroke.Color = Color3.fromRGB(46, 115, 167)
+
+        local list = Instance.new("ScrollingFrame")
+        list.Name = "PlayerList"
+        list.Size = UDim2.new(1, -26, 1, -122)
+        list.Position = UDim2.fromOffset(13, 111)
+        list.BackgroundColor3 = Color3.fromRGB(4, 14, 27)
+        list.BorderSizePixel = 0
+        list.ScrollBarThickness = 3
+        list.ScrollBarImageColor3 = Color3.fromRGB(0, 195, 255)
+        list.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        list.CanvasSize = UDim2.new()
+        list.ScrollingDirection = Enum.ScrollingDirection.Y
+        list.Parent = frame
+        Instance.new("UICorner", list).CornerRadius = UDim.new(0, 12)
+        local listStroke = Instance.new("UIStroke", list)
+        listStroke.Thickness = 0.8
+        listStroke.Transparency = 0.57
+        listStroke.Color = Color3.fromRGB(29, 99, 151)
+        local padding = Instance.new("UIPadding", list)
+        padding.PaddingTop = UDim.new(0, 7)
+        padding.PaddingBottom = UDim.new(0, 7)
+        padding.PaddingLeft = UDim.new(0, 7)
+        padding.PaddingRight = UDim.new(0, 7)
+        local layout = Instance.new("UIListLayout", list)
+        layout.Padding = UDim.new(0, 6)
+        layout.SortOrder = Enum.SortOrder.LayoutOrder
+
+        local function refreshStatus()
+            if StealCleanCustomAimTarget and StealCleanCustomAimTarget.Parent then
+                status.Text = "OBJETIVO: " .. StealCleanCustomAimTarget.Name .. "  •  Toca otra vez para desactivar"
+                status.TextColor3 = Color3.fromRGB(100, 255, 210)
+            else
+                StealCleanCustomAimTarget = nil
+                status.Text = "SIN OBJETIVO  •  El Aim Custom está desactivado"
+                status.TextColor3 = Color3.fromRGB(210, 237, 255)
+            end
+        end
+
+        local function refreshPlayers()
+            for _, child in ipairs(list:GetChildren()) do
+                if child:IsA("TextButton") then child:Destroy() end
+            end
+            local players = StealCleanPlayers:GetPlayers()
+            table.sort(players, function(a, b) return a.Name:lower() < b.Name:lower() end)
+            for _, targetPlayer in ipairs(players) do
+                if targetPlayer ~= StealCleanLP and not StealCleanIsExcludedPlayer(targetPlayer) then
+                    local row = Instance.new("TextButton")
+                    row.Name = "Player_" .. targetPlayer.Name
+                    row.Size = UDim2.new(1, -2, 0, 56)
+                    row.BackgroundColor3 = targetPlayer == StealCleanCustomAimTarget and Color3.fromRGB(0, 73, 105) or Color3.fromRGB(10, 29, 49)
+                    row.BorderSizePixel = 0
+                    row.AutoButtonColor = false
+                    row.Text = ""
+                    row.Parent = list
+                    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 11)
+                    local rowStroke = Instance.new("UIStroke", row)
+                    rowStroke.Thickness = targetPlayer == StealCleanCustomAimTarget and 1.7 or 0.8
+                    rowStroke.Color = targetPlayer == StealCleanCustomAimTarget and Color3.fromRGB(0, 225, 255) or Color3.fromRGB(30, 86, 126)
+                    rowStroke.Transparency = targetPlayer == StealCleanCustomAimTarget and 0.05 or 0.35
+                    local username = Instance.new("TextLabel")
+                    username.Size = UDim2.new(1, -18, 0, 25)
+                    username.Position = UDim2.fromOffset(10, 4)
+                    username.BackgroundTransparency = 1
+                    username.Text = targetPlayer.Name
+                    username.TextColor3 = Color3.fromRGB(245, 250, 255)
+                    username.Font = Enum.Font.GothamBold
+                    username.TextSize = 13
+                    username.TextXAlignment = Enum.TextXAlignment.Left
+                    username.TextTruncate = Enum.TextTruncate.AtEnd
+                    username.Parent = row
+                    local character = Instance.new("TextLabel")
+                    character.Size = UDim2.new(1, -18, 0, 17)
+                    character.Position = UDim2.fromOffset(10, 29)
+                    character.BackgroundTransparency = 1
+                    character.Text = "Personaje: " .. ((targetPlayer.Character and targetPlayer.Character.Name) or "Sin personaje")
+                    character.TextColor3 = Color3.fromRGB(100, 190, 235)
+                    character.Font = Enum.Font.Gotham
+                    character.TextSize = 10
+                    character.TextXAlignment = Enum.TextXAlignment.Left
+                    character.TextTruncate = Enum.TextTruncate.AtEnd
+                    character.Parent = row
+                    row.Activated:Connect(function()
+                        if StealCleanIsExcludedPlayer(targetPlayer) then return end
+                        if StealCleanCustomAimTarget == targetPlayer then
+                            StealCleanCustomAimTarget = nil
+                        else
+                            StealCleanCustomAimTarget = targetPlayer
+                        end
+                        refreshPlayers()
+                        refreshStatus()
+                    end)
+                end
+            end
+            refreshStatus()
+        end
+
+        local dragging, dragStart, startPos
+        header.InputBegan:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+                dragging = true
+                dragStart = input.Position
+                startPos = frame.Position
+            end
+        end)
+        header.InputEnded:Connect(function(input)
+            if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then dragging = false end
+        end)
+        StealCleanUserInputService.InputChanged:Connect(function(input)
+            if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+                local delta = input.Position - dragStart
+                frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+                shadow.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X - 3, startPos.Y.Scale, startPos.Y.Offset + delta.Y - 3)
+            end
+        end)
+        minimize.Activated:Connect(function()
+            StealCleanAimCustomMinimized = not StealCleanAimCustomMinimized
+            list.Visible = not StealCleanAimCustomMinimized
+            status.Visible = not StealCleanAimCustomMinimized
+            frame.Size = StealCleanAimCustomMinimized and UDim2.fromOffset(320, 56) or UDim2.fromOffset(320, 380)
+            shadow.Visible = not StealCleanAimCustomMinimized
+            titleSubtitle.Visible = not StealCleanAimCustomMinimized
+            minimize.Text = StealCleanAimCustomMinimized and "+" or "—"
+        end)
+        close.Activated:Connect(function()
+            gui.Enabled = false
+        end)
+        StealCleanPlayers.PlayerAdded:Connect(function() task.defer(refreshPlayers) end)
+        StealCleanPlayers.PlayerRemoving:Connect(function(leaving)
+            if StealCleanCustomAimTarget == leaving then StealCleanCustomAimTarget = nil end
+            task.defer(refreshPlayers)
+        end)
+        refreshPlayers()
+    end
+
+    createToggle("Aim Custom", function(state)
+        if state then
+            StealCleanCreateAimCustomMenu()
+        elseif StealCleanAimCustomGui then
+            StealCleanAimCustomGui.Enabled = false
+        end
+    end)
+
     createToggle("Aimbot", function(state)
         StealCleanSetAim(state)
     end)
@@ -7398,32 +8008,375 @@ SharedState = SharedState or {}
 
 do
     local ScriptLoaded = false
+    local apEnhancerConnections = {}
+    local apPulseConnection = nil
+    local apStyledGui = nil
 
     local AP_SPAMMER_URL =
         "https://raw.githubusercontent.com/mariandrespat18-cpu/Vrg/refs/heads/main/as"
+
+    local AP_BLUE = Color3.fromRGB(0, 150, 255)
+    local AP_CYAN = Color3.fromRGB(55, 220, 255)
+    local AP_WHITE = Color3.fromRGB(247, 252, 255)
+    local AP_DARK = Color3.fromRGB(3, 14, 31)
+
+    local function disconnectAPEnhancer()
+        for _, connection in ipairs(apEnhancerConnections) do
+            pcall(function() connection:Disconnect() end)
+        end
+        table.clear(apEnhancerConnections)
+        if apPulseConnection then
+            pcall(function() apPulseConnection:Disconnect() end)
+            apPulseConnection = nil
+        end
+        apStyledGui = nil
+    end
+
+    local function styleAPSpammerRow(row)
+        if not row or not row.Parent or not row:IsA("TextButton") then
+            return
+        end
+
+        local commandOrder = {
+            ["🚀"] = 0,
+            ["🏃"] = 1,
+            ["🔒"] = 2,
+            ["🎈"] = 3
+        }
+
+        row.BackgroundColor3 = Color3.fromRGB(7, 31, 60)
+        row.AutoButtonColor = false
+        row.ClipsDescendants = false
+
+        local rowStroke = row:FindFirstChildOfClass("UIStroke")
+        if rowStroke then
+            rowStroke.Color = AP_BLUE
+            rowStroke.Thickness = 1.15
+            rowStroke.Transparency = 0.18
+        end
+
+        local rowGradient = row:FindFirstChild("TokitoAPRowGradient")
+        if not rowGradient then
+            rowGradient = Instance.new("UIGradient")
+            rowGradient.Name = "TokitoAPRowGradient"
+            rowGradient.Rotation = 0
+            rowGradient.Parent = row
+        end
+        rowGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(14, 47, 82)),
+            ColorSequenceKeypoint.new(0.55, Color3.fromRGB(8, 30, 58)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(4, 19, 40))
+        })
+
+        local nameLabel = nil
+        local indexLabel = nil
+        for _, child in ipairs(row:GetChildren()) do
+            if child:IsA("TextLabel") then
+                if child.Position.Y.Offset <= 3 then
+                    if not nameLabel then nameLabel = child end
+                else
+                    indexLabel = child
+                end
+            end
+        end
+
+        if nameLabel then
+            nameLabel.Position = UDim2.new(0, 34, 0, 1)
+            nameLabel.Size = UDim2.new(1, -78, 0, 12)
+            nameLabel.Font = Enum.Font.GothamBold
+            nameLabel.TextSize = 10
+            nameLabel.TextColor3 = AP_WHITE
+            nameLabel.TextStrokeColor3 = Color3.fromRGB(0, 20, 50)
+            nameLabel.TextStrokeTransparency = 0.42
+            nameLabel.TextTruncate = Enum.TextTruncate.AtEnd
+            nameLabel.ZIndex = row.ZIndex + 1
+        end
+
+        if indexLabel then
+            indexLabel.Position = UDim2.new(1, -41, 0, 1)
+            indexLabel.Size = UDim2.fromOffset(36, 12)
+            indexLabel.Font = Enum.Font.GothamBold
+            indexLabel.TextSize = 9
+            indexLabel.TextColor3 = Color3.fromRGB(255, 221, 100)
+            indexLabel.TextStrokeColor3 = Color3.fromRGB(30, 24, 8)
+            indexLabel.TextStrokeTransparency = 0.42
+            indexLabel.TextXAlignment = Enum.TextXAlignment.Right
+            indexLabel.ZIndex = row.ZIndex + 1
+        end
+
+        for _, child in ipairs(row:GetChildren()) do
+            if child:IsA("TextButton") and child ~= row then
+                local emojiLabel = child:FindFirstChildWhichIsA("TextLabel")
+                local emoji = emojiLabel and emojiLabel.Text or ""
+                local orderIndex = commandOrder[emoji]
+                if orderIndex ~= nil then
+                    child.Name = "TokitoAPCommand_" .. ({"Rocket", "Ragdoll", "Jail", "Balloon"})[orderIndex + 1]
+                    child.Size = UDim2.fromOffset(24, 21)
+                    child.Position = UDim2.new(0, 30 + orderIndex * 26, 0, 12)
+                    child.BackgroundColor3 = Color3.fromRGB(5, 49, 91)
+                    child.BackgroundTransparency = 0.02
+                    child.BorderSizePixel = 0
+                    child.AutoButtonColor = false
+                    child.Active = true
+                    child.Selectable = false
+                    child.ZIndex = row.ZIndex + 5
+
+                    local corner = child:FindFirstChildOfClass("UICorner")
+                    if not corner then
+                        corner = Instance.new("UICorner")
+                        corner.CornerRadius = UDim.new(0, 6)
+                        corner.Parent = child
+                    else
+                        corner.CornerRadius = UDim.new(0, 6)
+                    end
+
+                    local iconStroke = child:FindFirstChildOfClass("UIStroke")
+                    if not iconStroke then
+                        iconStroke = Instance.new("UIStroke")
+                        iconStroke.Parent = child
+                    end
+                    iconStroke.Color = emoji == "🎈" and AP_CYAN or AP_BLUE
+                    iconStroke.Thickness = emoji == "🎈" and 1.55 or 1.15
+                    iconStroke.Transparency = 0.06
+
+                    if emojiLabel then
+                        emojiLabel.Size = UDim2.fromScale(1, 1)
+                        emojiLabel.Position = UDim2.fromScale(0, 0)
+                        emojiLabel.BackgroundTransparency = 1
+                        emojiLabel.TextSize = 14
+                        emojiLabel.Font = Enum.Font.GothamBold
+                        emojiLabel.TextColor3 = AP_WHITE
+                        emojiLabel.TextStrokeColor3 = Color3.fromRGB(0, 25, 60)
+                        emojiLabel.TextStrokeTransparency = 0.28
+                        emojiLabel.TextXAlignment = Enum.TextXAlignment.Center
+                        emojiLabel.TextYAlignment = Enum.TextYAlignment.Center
+                        emojiLabel.ZIndex = child.ZIndex + 1
+                    end
+                end
+            end
+        end
+    end
+
+    local function enhanceAPSpammerUI()
+        local playerGui = player and player:FindFirstChildOfClass("PlayerGui")
+        local screenGui = playerGui and playerGui:FindFirstChild("Internal_AP_System")
+        if not screenGui then
+            return false
+        end
+
+        if apStyledGui == screenGui and screenGui.Parent then
+            return true
+        end
+
+        disconnectAPEnhancer()
+        apStyledGui = screenGui
+
+        local main = nil
+        for _, child in ipairs(screenGui:GetChildren()) do
+            if child:IsA("Frame") then
+                main = child
+                break
+            end
+        end
+        if not main then
+            apStyledGui = nil
+            return false
+        end
+
+        main.BackgroundColor3 = AP_DARK
+        main.BorderSizePixel = 0
+        local mainCorner = main:FindFirstChildOfClass("UICorner")
+        if mainCorner then mainCorner.CornerRadius = UDim.new(0, 9) end
+
+        local mainStroke = main:FindFirstChildOfClass("UIStroke")
+        if mainStroke then
+            mainStroke.Color = AP_BLUE
+            mainStroke.Thickness = 1.65
+            mainStroke.Transparency = 0.04
+        end
+
+        local mainGradient = main:FindFirstChildOfClass("UIGradient")
+        if mainGradient then
+            mainGradient.Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, Color3.fromRGB(11, 54, 99)),
+                ColorSequenceKeypoint.new(0.48, Color3.fromRGB(5, 28, 57)),
+                ColorSequenceKeypoint.new(1, Color3.fromRGB(3, 13, 30))
+            })
+            mainGradient.Rotation = 90
+        end
+
+        local header = nil
+        for _, descendant in ipairs(main:GetDescendants()) do
+            if descendant:IsA("TextLabel") and descendant.Text == "AP Spammer" then
+                header = descendant.Parent
+                descendant.TextColor3 = AP_WHITE
+                descendant.TextSize = 13
+                descendant.Font = Enum.Font.GothamBlack
+                descendant.TextStrokeColor3 = Color3.fromRGB(0, 30, 75)
+                descendant.TextStrokeTransparency = 0.25
+            end
+        end
+
+        local headerStroke = nil
+        local headerGradient = nil
+        if header and header:IsA("TextButton") then
+            header.BackgroundColor3 = Color3.fromRGB(0, 83, 160)
+            header.BorderSizePixel = 0
+            header.AutoButtonColor = false
+            headerStroke = header:FindFirstChildOfClass("UIStroke")
+            if headerStroke then
+                headerStroke.Color = AP_CYAN
+                headerStroke.Thickness = 1.45
+                headerStroke.Transparency = 0.03
+            end
+            headerGradient = header:FindFirstChildOfClass("UIGradient")
+            if headerGradient then
+                headerGradient.Color = ColorSequence.new({
+                    ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 153, 255)),
+                    ColorSequenceKeypoint.new(0.48, Color3.fromRGB(0, 93, 199)),
+                    ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 42, 96))
+                })
+                headerGradient.Rotation = 0
+            end
+
+            for _, child in ipairs(header:GetChildren()) do
+                if child:IsA("TextLabel") and (child.Text == "▼" or child.Text == "▲") then
+                    child.TextColor3 = AP_CYAN
+                    child.TextSize = 12
+                    child.TextStrokeColor3 = Color3.fromRGB(0, 25, 60)
+                    child.TextStrokeTransparency = 0.2
+                elseif child:IsA("TextButton") and child.Text == "👑" then
+                    child.BackgroundColor3 = Color3.fromRGB(0, 124, 220)
+                    child.TextColor3 = AP_WHITE
+                    child.TextSize = 13
+                    child.Font = Enum.Font.GothamBlack
+                    child.ZIndex = header.ZIndex + 4
+                    local crownStroke = child:FindFirstChildOfClass("UIStroke")
+                    if crownStroke then
+                        crownStroke.Color = AP_CYAN
+                        crownStroke.Thickness = 1.3
+                        crownStroke.Transparency = 0.04
+                    end
+                end
+            end
+        end
+
+        local container = nil
+        for _, child in ipairs(main:GetChildren()) do
+            if child:IsA("Frame") and child ~= main then
+                if child:FindFirstChildWhichIsA("ScrollingFrame") then
+                    container = child
+                    break
+                end
+            end
+        end
+
+        local playerList = nil
+        if container then
+            container.BackgroundColor3 = Color3.fromRGB(3, 17, 38)
+            local containerStroke = container:FindFirstChildOfClass("UIStroke")
+            if containerStroke then
+                containerStroke.Color = AP_BLUE
+                containerStroke.Thickness = 1.2
+                containerStroke.Transparency = 0.12
+            end
+            playerList = container:FindFirstChildWhichIsA("ScrollingFrame")
+            if playerList then
+                playerList.ScrollBarThickness = 4
+                playerList.ScrollBarImageColor3 = AP_CYAN
+                playerList.ScrollBarImageTransparency = 0.04
+            end
+
+            for _, child in ipairs(container:GetChildren()) do
+                if child:IsA("TextButton") and child.Text == "" then
+                    child.BackgroundColor3 = Color3.fromRGB(7, 44, 82)
+                    child.AutoButtonColor = false
+                    local optionStroke = child:FindFirstChildOfClass("UIStroke")
+                    if optionStroke then
+                        optionStroke.Color = AP_BLUE
+                        optionStroke.Thickness = 1.15
+                        optionStroke.Transparency = 0.12
+                    end
+                    for _, label in ipairs(child:GetChildren()) do
+                        if label:IsA("TextLabel") then
+                            if label.Text == "Admin Panel Reversa" then
+                                label.TextColor3 = AP_WHITE
+                                label.TextSize = 10
+                                label.Font = Enum.Font.GothamBold
+                                label.TextStrokeColor3 = Color3.fromRGB(0, 23, 54)
+                                label.TextStrokeTransparency = 0.35
+                            elseif label.Text == "✓" then
+                                label.TextColor3 = AP_CYAN
+                                label.TextSize = 13
+                            end
+                        end
+                    end
+                end
+            end
+        end
+
+        if playerList then
+            for _, row in ipairs(playerList:GetChildren()) do
+                if row:IsA("TextButton") then
+                    styleAPSpammerRow(row)
+                end
+            end
+            table.insert(apEnhancerConnections, playerList.ChildAdded:Connect(function(row)
+                task.defer(function()
+                    if row and row.Parent == playerList then
+                        styleAPSpammerRow(row)
+                    end
+                end)
+            end))
+        end
+
+        apPulseConnection = RunService.RenderStepped:Connect(function()
+            if not screenGui.Parent or apStyledGui ~= screenGui then
+                disconnectAPEnhancer()
+                return
+            end
+            local pulse = (math.sin(os.clock() * 2.1) + 1) * 0.5
+            local neon = AP_BLUE:Lerp(AP_CYAN, pulse)
+            if mainStroke and mainStroke.Parent then
+                mainStroke.Color = neon
+            end
+            if headerStroke and headerStroke.Parent then
+                headerStroke.Color = AP_CYAN:Lerp(AP_BLUE, pulse * 0.55)
+            end
+            if headerGradient and headerGradient.Parent then
+                headerGradient.Offset = Vector2.new(math.sin(os.clock() * 0.5) * 0.08, 0)
+            end
+        end)
+        return true
+    end
+
+    local function scheduleAPSpammerEnhancement()
+        task.spawn(function()
+            for _ = 1, 30 do
+                if enhanceAPSpammerUI() then
+                    return
+                end
+                task.wait(0.1)
+            end
+        end)
+    end
 
     local function SetAPSpammer(state)
         State.APSpammerEnabled = state
 
         if state then
-            -- Ejecutar una sola vez al activar
             if not ScriptLoaded then
                 ScriptLoaded = true
-
                 pcall(function()
                     loadstring(game:HttpGet(AP_SPAMMER_URL))()
                 end)
             end
-
+            scheduleAPSpammerEnhancement()
         else
-            -- Desactivado.
-            -- Si el script externo tiene una función/variable
-            -- para detenerse, habría que conectarla aquí.
             State.APSpammerEnabled = false
         end
     end
 
-    -- Toggle mostrado en la GUI
     createToggle("AP Spammer", function(state)
         SetAPSpammer(state)
     end)
@@ -12642,7 +13595,8 @@ do
         or "Professional"
 
     local defenderShape = "Rounded"
-    if Config["DefenderShape"] == "Square" or Config["DefenderShape"] == "Circle" or Config["DefenderShape"] == "Rounded" then
+    local validDefenderShapes = {Rounded = true, Soft = true, Square = true, Circle = true, Pill = true, Oval = true}
+    if type(Config["DefenderShape"]) == "string" and validDefenderShapes[Config["DefenderShape"]] then
         defenderShape = Config["DefenderShape"]
     elseif Config["DefenderShape"] == "Round" then
         defenderShape = "Rounded"
@@ -12684,9 +13638,19 @@ do
         defenderText = "DEFENDER"
     end
 
-    local defenderTextSize = tonumber(Config["DefenderTextSize"]) or 11
+    local DEFENDER_TEXT_VISIBILITY_VERSION = 1
+    if Config["DefenderTextVisibilityVersion"] ~= DEFENDER_TEXT_VISIBILITY_VERSION then
+        local previousTextSize = tonumber(Config["DefenderTextSize"])
+        if not previousTextSize or previousTextSize ~= previousTextSize or previousTextSize < 12 or previousTextSize == math.huge then
+            Config["DefenderTextSize"] = 12
+        end
+        Config["DefenderTextVisibilityVersion"] = DEFENDER_TEXT_VISIBILITY_VERSION
+        if saveConfig then saveConfig() end
+    end
+
+    local defenderTextSize = tonumber(Config["DefenderTextSize"]) or 12
     if defenderTextSize ~= defenderTextSize or defenderTextSize <= 0 or defenderTextSize == math.huge then
-        defenderTextSize = 11
+        defenderTextSize = 12
     end
     defenderTextSize = math.clamp(defenderTextSize, 6, 30)
 
@@ -12720,27 +13684,8 @@ do
         end
     end
 
-    if defenderStyle == "Minimal" then
-        -- Al cargar una configuración antigua en Minimalista, se normaliza al
-        -- preset fijo solicitado por el usuario.
-        Config["DefenderShape"] = "Rounded"
-        Config["DefenderScale"] = 1
-        Config["DefenderBorderEnabled"] = true
-        Config["DefenderBorderThickness"] = 1.6
-        Config["DefenderAccentEnabled"] = false
-        Config["DefenderText"] = "DEFENDER"
-        Config["DefenderTextSize"] = 11
-        Config["DefenderTextColor"] = {255, 255, 255}
-        defenderShape = "Rounded"
-        defenderScale = 1
-        defenderBorderEnabled = true
-        defenderBorderThickness = 1.6
-        defenderAccentEnabled = false
-        defenderText = "DEFENDER"
-        defenderTextSize = 11
-        defenderTextColor = Color3.fromRGB(255, 255, 255)
-        if saveConfig then saveConfig() end
-    end
+    -- Minimalista conserva las preferencias de forma, tamaño, borde y texto.
+    local defenderVisualActive = false
 
     local defenderPosition = UDim2.fromScale(0.5, 0.5)
     do
@@ -13080,29 +14025,31 @@ do
         local corner = defenderVisual.Corner
         if not frame or not frame.Parent then return end
 
-        -- Minimalista usa un preset independiente: 60x30 y texto de 11 px.
-        -- Profesional conserva el tamaño configurable anterior.
-        if defenderShape == "Circle" and defenderStyle ~= "Minimal" then
+        if defenderShape == "Circle" then
             frame.Size = UDim2.fromOffset(50, 50)
             corner.CornerRadius = UDim.new(1, 0)
             if title then title.Visible = false end
-            if mark then
-                mark.Visible = true
-                mark.Text = "D"
-            end
+            if mark then mark.Visible = true; mark.Text = "D" end
             if toggle then
                 toggle.Size = UDim2.fromScale(1, 1)
                 toggle.Position = UDim2.fromScale(0, 0)
                 toggle.Text = ""
             end
         else
-            frame.Size = defenderStyle == "Minimal"
-                and UDim2.fromOffset(60, 30)
-                or UDim2.fromOffset(136, 44)
-            corner.CornerRadius = defenderStyle == "Minimal"
-                and UDim.new(0, 7)
-                or (defenderShape == "Square" and UDim.new(0, 3) or UDim.new(0, 10))
-
+            if defenderShape == "Oval" then
+                frame.Size = UDim2.fromOffset(94, 44)
+            else
+                frame.Size = defenderStyle == "Minimal" and UDim2.fromOffset(90, 34) or UDim2.fromOffset(136, 44)
+            end
+            if defenderShape == "Square" then
+                corner.CornerRadius = UDim.new(0, 3)
+            elseif defenderShape == "Soft" then
+                corner.CornerRadius = UDim.new(0, 15)
+            elseif defenderShape == "Pill" or defenderShape == "Oval" then
+                corner.CornerRadius = UDim.new(1, 0)
+            else
+                corner.CornerRadius = UDim.new(0, 10)
+            end
             if mark then mark.Visible = false end
             if title then
                 title.Visible = defenderStyle ~= "Minimal"
@@ -13188,6 +14135,9 @@ do
                 mark.TextColor3 = defenderStyle == "Minimal" and Color3.fromRGB(255,255,255) or defenderTextColor
                 mark.TextScaled = false
                 mark.TextSize = defenderTextSize
+                mark.TextStrokeColor3 = Color3.fromRGB(0, 17, 42)
+                mark.TextStrokeTransparency = 0.24
+                mark.Font = Enum.Font.GothamBlack
             end
         else
             if mark then mark.Visible = false end
@@ -13198,32 +14148,29 @@ do
         end
 
         if defenderStyle == "Minimal" then
-            -- Preset fijo: 60x30, negro sólido y texto blanco de 11 px.
-            frame.Size = UDim2.fromOffset(60, 30)
-            frame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+            -- Negro en reposo y rojo mientras se ejecuta; conserva la personalización.
+            frame.BackgroundColor3 = defenderVisualActive and Color3.fromRGB(210, 20, 44) or Color3.fromRGB(0, 0, 0)
             frame.BackgroundTransparency = 0
             if gradient then gradient.Enabled = false end
             if accent then
-                accent.Visible = false
+                accent.Visible = defenderAccentEnabled
+                accent.BackgroundColor3 = defenderColor
             end
-            if stroke then stroke.Color = Color3.fromRGB(255, 255, 255) end
-
+            if stroke then stroke.Color = defenderColor end
             if title then
-                title.TextColor3 = Color3.fromRGB(255, 255, 255)
+                title.TextColor3 = defenderTextColor
                 title.Font = Enum.Font.GothamBold
-                title.TextSize = defenderStyle == "Minimal" and 11 or defenderTextSize
+                title.TextSize = defenderTextSize
                 title.Visible = false
             end
-
             if toggle then
-                toggle.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
-                toggle.TextColor3 = Color3.fromRGB(255, 255, 255)
+                toggle.BackgroundColor3 = defenderVisualActive and Color3.fromRGB(210, 20, 44) or Color3.fromRGB(0, 0, 0)
+                toggle.TextColor3 = defenderTextColor
                 toggle.Font = Enum.Font.GothamBold
                 toggle.TextScaled = false
-                toggle.TextSize = 11
-                toggle.Text = "DEFENDER"
+                toggle.TextSize = defenderTextSize
+                toggle.Text = defenderShape == "Circle" and "" or defenderText
             end
-
             if knob then knob.Visible = false end
         else
             frame.BackgroundColor3 = darkenColor(defenderColor, 0.28)
@@ -13239,8 +14186,10 @@ do
 
             if title then
                 title.TextColor3 = defenderTextColor
-                title.Font = Enum.Font.GothamBold
+                title.Font = Enum.Font.GothamBlack
                 title.TextSize = defenderTextSize
+                title.TextStrokeColor3 = Color3.fromRGB(0, 16, 42)
+                title.TextStrokeTransparency = 0.24
             end
 
             if toggle then
@@ -13269,6 +14218,7 @@ do
     local function destroyDefender()
         defenderBusy = false
         defenderQueued = false
+        defenderVisualActive = false
         for _, connection in ipairs(defenderConnections) do
             pcall(function() connection:Disconnect() end)
         end
@@ -13347,9 +14297,11 @@ do
         title.Size = UDim2.new(1, -60, 0, 20)
         title.Position = UDim2.new(0, 14, 0, 6)
         title.Text = defenderText
-        title.TextColor3 = Color3.fromRGB(240, 249, 255)
-        title.Font = Enum.Font.GothamBold
-        title.TextSize = 11
+        title.TextColor3 = Color3.fromRGB(248, 252, 255)
+        title.Font = Enum.Font.GothamBlack
+        title.TextSize = defenderTextSize
+        title.TextStrokeColor3 = Color3.fromRGB(0, 16, 42)
+        title.TextStrokeTransparency = 0.24
         title.TextXAlignment = Enum.TextXAlignment.Left
         title.TextTruncate = Enum.TextTruncate.AtEnd
         title.ZIndex = 4
@@ -13416,9 +14368,11 @@ do
             defenderVisualToken = defenderVisualToken + 1
             local token = defenderVisualToken
 
+            defenderVisualActive = active
             local targetBg
             if defenderStyle == "Minimal" then
-                targetBg = active and Color3.fromRGB(30, 30, 34) or Color3.fromRGB(8, 8, 10)
+                targetBg = active and Color3.fromRGB(210, 20, 44) or Color3.fromRGB(0, 0, 0)
+                if frame and frame.Parent then frame.BackgroundColor3 = targetBg end
             else
                 targetBg = active and Color3.fromRGB(20, 205, 255) or darkenColor(defenderColor, 0.42)
             end
@@ -13680,10 +14634,10 @@ do
         screenGui.Parent = parent
         defenderCustomizerGui = screenGui
 
-        -- Panel compacto para Android; los controles internos conservan su tamaño.
+        -- Panel adaptable para Android, con desplazamiento vertical y controles legibles.
         local window = Instance.new("Frame")
         window.Name = "DefenderControlWindow"
-        window.Size = UDim2.fromOffset(280, 400)
+        window.Size = UDim2.fromOffset(350, 520)
         window.AnchorPoint = Vector2.new(0.5, 0.5)
         window.Position = UDim2.fromScale(0.5, 0.5)
         window.BackgroundColor3 = Color3.fromRGB(4, 12, 26)
@@ -13692,11 +14646,16 @@ do
         window.Parent = screenGui
         defenderCustomizerWindow = window
 
+        local responsiveScale = Instance.new("UIScale")
+        responsiveScale.Name = "DefenderResponsiveScale"
+        responsiveScale.Scale = 1
+        responsiveScale.Parent = window
+
         local windowCorner = Instance.new("UICorner")
         windowCorner.CornerRadius = UDim.new(0, 17)
         windowCorner.Parent = window
 
-        -- Borde neon azul con gradiente RGB. Afecta únicamente al panel.
+        -- Borde azul/cyan animado, integrado con la paleta del TokitoHub.
         local outerStroke = Instance.new("UIStroke")
         outerStroke.Name = "NeonRGBStroke"
         outerStroke.Thickness = 2.2
@@ -13757,9 +14716,9 @@ do
 
         local title = Instance.new("TextLabel")
         title.BackgroundTransparency = 1
-        title.Size = UDim2.new(1, -116, 0, 21)
+        title.Size = UDim2.new(1, -122, 0, 21)
         title.Position = UDim2.new(0, 12, 0, 9)
-        title.Text = "DEFENDER • CONTROL"
+        title.Text = "DEFENDER STUDIO"
         title.TextColor3 = Color3.fromRGB(246, 252, 255)
         title.Font = Enum.Font.GothamBold
         title.TextSize = 12
@@ -13768,12 +14727,12 @@ do
 
         local subtitle = Instance.new("TextLabel")
         subtitle.BackgroundTransparency = 1
-        subtitle.Size = UDim2.new(1, -116, 0, 13)
+        subtitle.Size = UDim2.new(1, -122, 0, 15)
         subtitle.Position = UDim2.new(0, 12, 0, 32)
-        subtitle.Text = "Items, apariencia, escala y forma"
+        subtitle.Text = "Apariencia, tamaño e ítems"
         subtitle.TextColor3 = Color3.fromRGB(142, 210, 250)
         subtitle.Font = Enum.Font.Gotham
-        subtitle.TextSize = 7
+        subtitle.TextSize = 9
         subtitle.TextXAlignment = Enum.TextXAlignment.Left
         subtitle.Parent = header
 
@@ -13782,8 +14741,8 @@ do
 
         local minimize = Instance.new("TextButton")
         minimize.Name = "Minimize"
-        minimize.Size = UDim2.fromOffset(34, 34)
-        minimize.Position = UDim2.new(1, -72, 0.5, -17)
+        minimize.Size = UDim2.fromOffset(40, 40)
+        minimize.Position = UDim2.new(1, -88, 0.5, -20)
         minimize.BackgroundColor3 = Color3.fromRGB(10, 55, 92)
         minimize.BorderSizePixel = 0
         minimize.AutoButtonColor = false
@@ -13806,8 +14765,8 @@ do
 
         local close = Instance.new("TextButton")
         close.Name = "Close"
-        close.Size = UDim2.fromOffset(38, 38)
-        close.Position = UDim2.new(1, -44, 0.5, -19)
+        close.Size = UDim2.fromOffset(40, 40)
+        close.Position = UDim2.new(1, -44, 0.5, -20)
         close.BackgroundColor3 = Color3.fromRGB(14, 58, 96)
         close.BorderSizePixel = 0
         close.AutoButtonColor = false
@@ -13834,14 +14793,17 @@ do
         body.Position = UDim2.new(0, 7, 0, 56)
         body.BackgroundTransparency = 1
         body.BorderSizePixel = 0
-        body.ScrollBarThickness = 3
-        body.ScrollBarImageColor3 = Color3.fromRGB(30, 180, 255)
-        body.ScrollBarImageTransparency = 0.20
-        body.ScrollingDirection = Enum.ScrollingDirection.XY
-        body.HorizontalScrollBarInset = Enum.ScrollBarInset.Always
-        body.VerticalScrollBarInset = Enum.ScrollBarInset.Always
+        body.Active = true
+        body.ScrollingEnabled = true
+        body.ScrollBarThickness = 4
+        body.ScrollBarImageColor3 = Color3.fromRGB(42, 174, 255)
+        body.ScrollBarImageTransparency = 0.12
+        body.ScrollingDirection = Enum.ScrollingDirection.Y
+        body.HorizontalScrollBarInset = Enum.ScrollBarInset.None
+        body.VerticalScrollBarInset = Enum.ScrollBarInset.None
+        body.ElasticBehavior = Enum.ElasticBehavior.WhenScrollable
         body.AutomaticCanvasSize = Enum.AutomaticSize.Y
-        body.CanvasSize = UDim2.new(0, 320, 0, 0)
+        body.CanvasSize = UDim2.new(0, 0, 0, 0)
         body.ZIndex = 10
         body.Parent = window
 
@@ -13853,13 +14815,14 @@ do
         bodyPad.Parent = body
 
         local bodyLayout = Instance.new("UIListLayout")
-        bodyLayout.Padding = UDim.new(0, 5)
+        bodyLayout.Padding = UDim.new(0, 7)
         bodyLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        bodyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
         bodyLayout.Parent = body
 
         local function makeCard(height)
             local card = Instance.new("Frame")
-            card.Size = UDim2.fromOffset(300, height)
+            card.Size = UDim2.new(1, -4, 0, height)
             card.BackgroundColor3 = Color3.fromRGB(6, 27, 54)
             card.BorderSizePixel = 0
             card.Parent = body
@@ -13896,10 +14859,90 @@ do
             st.Text = subValue
             st.TextColor3 = Color3.fromRGB(121, 183, 230)
             st.Font = Enum.Font.Gotham
-            st.TextSize = 7
+            st.TextSize = 8
             st.TextXAlignment = Enum.TextXAlignment.Left
             st.Parent = parentFrame
         end
+
+        -- ==================================================
+        -- CABECERA VISUAL DEL PERSONALIZADOR
+        -- ==================================================
+        local introCard = makeCard(66)
+        introCard.Name = "DefenderStudioOverview"
+        introCard.BackgroundColor3 = Color3.fromRGB(7, 34, 61)
+
+        local introGradient = Instance.new("UIGradient")
+        introGradient.Rotation = 0
+        introGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(10, 55, 96)),
+            ColorSequenceKeypoint.new(0.55, Color3.fromRGB(7, 34, 63)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 23, 45))
+        })
+        introGradient.Parent = introCard
+
+        local introAccent = Instance.new("Frame")
+        introAccent.Name = "StudioAccent"
+        introAccent.Size = UDim2.new(0, 3, 1, -16)
+        introAccent.Position = UDim2.new(0, 6, 0, 8)
+        introAccent.BackgroundColor3 = Color3.fromRGB(0, 185, 255)
+        introAccent.BorderSizePixel = 0
+        introAccent.Parent = introCard
+        Instance.new("UICorner", introAccent).CornerRadius = UDim.new(1, 0)
+
+        local introAccentGradient = Instance.new("UIGradient")
+        introAccentGradient.Rotation = 90
+        introAccentGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 105, 255)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 225, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 125, 255))
+        })
+        introAccentGradient.Parent = introAccent
+
+        local introTitle = Instance.new("TextLabel")
+        introTitle.BackgroundTransparency = 1
+        introTitle.Size = UDim2.new(1, -112, 0, 22)
+        introTitle.Position = UDim2.new(0, 15, 0, 10)
+        introTitle.Text = "DEFENDER STUDIO"
+        introTitle.TextColor3 = Color3.fromRGB(246, 251, 255)
+        introTitle.Font = Enum.Font.GothamBlack
+        introTitle.TextSize = 12
+        introTitle.TextXAlignment = Enum.TextXAlignment.Left
+        introTitle.Parent = introCard
+
+        local introSubtitle = Instance.new("TextLabel")
+        introSubtitle.BackgroundTransparency = 1
+        introSubtitle.Size = UDim2.new(1, -112, 0, 20)
+        introSubtitle.Position = UDim2.new(0, 15, 0, 33)
+        introSubtitle.Text = "Cambios guardados automáticamente"
+        introSubtitle.TextColor3 = Color3.fromRGB(146, 201, 239)
+        introSubtitle.Font = Enum.Font.GothamMedium
+        introSubtitle.TextSize = 8
+        introSubtitle.TextXAlignment = Enum.TextXAlignment.Left
+        introSubtitle.TextTruncate = Enum.TextTruncate.AtEnd
+        introSubtitle.Parent = introCard
+
+        local savePill = Instance.new("Frame")
+        savePill.Name = "AutoSaveBadge"
+        savePill.Size = UDim2.fromOffset(78, 25)
+        savePill.Position = UDim2.new(1, -88, 0.5, -12)
+        savePill.BackgroundColor3 = Color3.fromRGB(7, 70, 91)
+        savePill.BorderSizePixel = 0
+        savePill.Parent = introCard
+        Instance.new("UICorner", savePill).CornerRadius = UDim.new(0, 8)
+        local savePillStroke = Instance.new("UIStroke")
+        savePillStroke.Thickness = 1
+        savePillStroke.Transparency = 0.25
+        savePillStroke.Color = Color3.fromRGB(0, 199, 255)
+        savePillStroke.Parent = savePill
+
+        local savePillLabel = Instance.new("TextLabel")
+        savePillLabel.BackgroundTransparency = 1
+        savePillLabel.Size = UDim2.fromScale(1, 1)
+        savePillLabel.Text = "GUARDADO"
+        savePillLabel.TextColor3 = Color3.fromRGB(190, 246, 255)
+        savePillLabel.Font = Enum.Font.GothamBold
+        savePillLabel.TextSize = 8
+        savePillLabel.Parent = savePill
 
         -- ==================================================
         -- ITEMS
@@ -13913,8 +14956,13 @@ do
         itemList.Position = UDim2.new(0, 9, 0, 39)
         itemList.BackgroundColor3 = Color3.fromRGB(3, 15, 30)
         itemList.BorderSizePixel = 0
-        itemList.ScrollBarThickness = 2
+        itemList.Active = true
+        itemList.ScrollingEnabled = true
+        itemList.ScrollBarThickness = 3
         itemList.ScrollBarImageColor3 = Color3.fromRGB(0, 175, 255)
+        itemList.ScrollingDirection = Enum.ScrollingDirection.Y
+        itemList.HorizontalScrollBarInset = Enum.ScrollBarInset.None
+        itemList.VerticalScrollBarInset = Enum.ScrollBarInset.None
         itemList.AutomaticCanvasSize = Enum.AutomaticSize.Y
         itemList.CanvasSize = UDim2.new()
         itemList.Parent = itemsCard
@@ -13941,20 +14989,20 @@ do
         detectedCount.Position = UDim2.new(0, 9, 1, -33)
         detectedCount.TextColor3 = Color3.fromRGB(89, 193, 255)
         detectedCount.Font = Enum.Font.GothamMedium
-        detectedCount.TextSize = 7
+        detectedCount.TextSize = 8
         detectedCount.TextXAlignment = Enum.TextXAlignment.Left
         detectedCount.Parent = itemsCard
 
         local addButton = Instance.new("TextButton")
-        addButton.Size = UDim2.fromOffset(120, 25)
-        addButton.Position = UDim2.new(1, -129, 1, -31)
+        addButton.Size = UDim2.fromOffset(120, 30)
+        addButton.Position = UDim2.new(1, -129, 1, -33)
         addButton.BackgroundColor3 = Color3.fromRGB(8, 94, 155)
         addButton.BorderSizePixel = 0
         addButton.AutoButtonColor = false
         addButton.Text = "+  AGREGAR ITEM"
         addButton.TextColor3 = Color3.fromRGB(237, 250, 255)
         addButton.Font = Enum.Font.GothamBold
-        addButton.TextSize = 8
+        addButton.TextSize = 9
         addButton.Parent = itemsCard
         local addButtonCorner = Instance.new("UICorner")
         addButtonCorner.CornerRadius = UDim.new(0, 8)
@@ -13981,8 +15029,13 @@ do
         availableList.Position = UDim2.new(0, 9, 0, 26)
         availableList.BackgroundTransparency = 1
         availableList.BorderSizePixel = 0
-        availableList.ScrollBarThickness = 2
+        availableList.Active = true
+        availableList.ScrollingEnabled = true
+        availableList.ScrollBarThickness = 3
         availableList.ScrollBarImageColor3 = Color3.fromRGB(35, 170, 255)
+        availableList.ScrollingDirection = Enum.ScrollingDirection.Y
+        availableList.HorizontalScrollBarInset = Enum.ScrollBarInset.None
+        availableList.VerticalScrollBarInset = Enum.ScrollBarInset.None
         availableList.AutomaticCanvasSize = Enum.AutomaticSize.Y
         availableList.CanvasSize = UDim2.new()
         availableList.Parent = addCard
@@ -14088,8 +15141,8 @@ do
                 nameLabel.Parent = row
 
                 local remove = Instance.new("TextButton")
-                remove.Size = UDim2.fromOffset(26, 22)
-                remove.Position = UDim2.new(1, -30, 0.5, -11)
+                remove.Size = UDim2.fromOffset(30, 26)
+                remove.Position = UDim2.new(1, -34, 0.5, -13)
                 remove.BackgroundColor3 = Color3.fromRGB(30, 42, 60)
                 remove.BorderSizePixel = 0
                 remove.AutoButtonColor = false
@@ -14251,32 +15304,16 @@ do
 
         professional.Activated:Connect(function()
             defenderStyle = "Professional"
+            if defenderTextSize < 12 then
+                defenderTextSize = 12
+            end
             persistDefenderSettings()
             applyDefenderVisualStyle()
             updateStyleButtons()
         end)
         minimal.Activated:Connect(function()
-            -- Entrar a Minimalista siempre borra su personalización anterior
-            -- y restaura exactamente el preset: 60x30, negro, blanco, 11 px.
             defenderStyle = "Minimal"
-            defenderShape = "Rounded"
-            defenderScale = 1
-            defenderBorderEnabled = true
-            defenderBorderThickness = 1.6
-            defenderAccentEnabled = false
-            defenderText = "DEFENDER"
-            defenderTextSize = 11
-            defenderTextColor = Color3.fromRGB(255, 255, 255)
-
-            Config["DefenderStyle"] = "Minimal"
-            Config["DefenderShape"] = "Rounded"
-            Config["DefenderScale"] = 1
-            Config["DefenderBorderEnabled"] = true
-            Config["DefenderBorderThickness"] = 1.6
-            Config["DefenderAccentEnabled"] = false
-            Config["DefenderText"] = "DEFENDER"
-            Config["DefenderTextSize"] = 11
-            Config["DefenderTextColor"] = {255, 255, 255}
+            defenderVisualActive = false
             persistDefenderSettings()
             applyDefenderVisualStyle()
             updateStyleButtons()
@@ -14285,59 +15322,70 @@ do
         -- ==================================================
         -- FORMA
         -- ==================================================
-        local shapeCard = makeCard(104)
-        makeCardTitle(shapeCard, "FORMA", "Redondeada, cuadrada o circular")
+        local shapeCard = makeCard(142)
+        makeCardTitle(shapeCard, "FORMA", "Seis estilos con esquinas ajustadas automáticamente")
 
-        local function shapeButton(textValue, xScale, widthScale)
+        local function shapeButton(textValue, xScale, yOffset)
             local button = Instance.new("TextButton")
-            button.Size = UDim2.new(widthScale, -8, 0, 38)
-            button.Position = UDim2.new(xScale, xScale == 0 and 9 or 3, 0, 49)
+            button.Size = UDim2.new(0.333, -8, 0, 34)
+            button.Position = UDim2.new(xScale, xScale == 0 and 9 or 4, 0, yOffset)
             button.BackgroundColor3 = Color3.fromRGB(8, 37, 62)
             button.BorderSizePixel = 0
             button.AutoButtonColor = false
             button.Text = textValue
             button.TextColor3 = Color3.fromRGB(180, 210, 235)
             button.Font = Enum.Font.GothamBold
-            button.TextSize = 9
+            button.TextSize = 8
             button.Parent = shapeCard
             local c = Instance.new("UICorner")
             c.CornerRadius = UDim.new(0, 8)
             c.Parent = button
+            local stroke = Instance.new("UIStroke", button)
+            stroke.Thickness = 0.8
+            stroke.Transparency = 0.55
+            stroke.Color = Color3.fromRGB(35, 130, 195)
             return button
         end
 
-        local roundedButton = shapeButton("REDONDEADA", 0, 0.34)
-        local squareButton = shapeButton("CUADRADA", 0.333, 0.34)
-        local circleButton = shapeButton("CIRCULAR", 0.666, 0.334)
+        local roundedButton = shapeButton("REDONDEADA", 0, 47)
+        local softButton = shapeButton("SOFT", 0.333, 47)
+        local squareButton = shapeButton("CUADRADA", 0.666, 47)
+        local circleButton = shapeButton("CIRCULAR", 0, 86)
+        local pillButton = shapeButton("PÍLDORA", 0.333, 86)
+        local ovalButton = shapeButton("OVALADA", 0.666, 86)
 
-        local function updateShapeButtons()
+        local updateShapeButtons
+        local function selectDefenderShape(shape)
+            defenderShape = shape
+            persistDefenderSettings()
+            applyDefenderVisualStyle()
+            updateShapeButtons()
+        end
+
+        updateShapeButtons = function()
             local function paint(button, active)
                 button.BackgroundColor3 = active and Color3.fromRGB(10, 100, 168) or Color3.fromRGB(8, 37, 62)
                 button.TextColor3 = active and Color3.fromRGB(245,252,255) or Color3.fromRGB(180,210,235)
+                local stroke = button:FindFirstChildOfClass("UIStroke")
+                if stroke then
+                    stroke.Transparency = active and 0.06 or 0.55
+                    stroke.Thickness = active and 1.35 or 0.8
+                end
             end
             paint(roundedButton, defenderShape == "Rounded")
+            paint(softButton, defenderShape == "Soft")
             paint(squareButton, defenderShape == "Square")
             paint(circleButton, defenderShape == "Circle")
+            paint(pillButton, defenderShape == "Pill")
+            paint(ovalButton, defenderShape == "Oval")
         end
 
-        roundedButton.Activated:Connect(function()
-            defenderShape = "Rounded"
-            persistDefenderSettings()
-            applyDefenderVisualStyle()
-            updateShapeButtons()
-        end)
-        squareButton.Activated:Connect(function()
-            defenderShape = "Square"
-            persistDefenderSettings()
-            applyDefenderVisualStyle()
-            updateShapeButtons()
-        end)
-        circleButton.Activated:Connect(function()
-            defenderShape = "Circle"
-            persistDefenderSettings()
-            applyDefenderVisualStyle()
-            updateShapeButtons()
-        end)
+        roundedButton.Activated:Connect(function() selectDefenderShape("Rounded") end)
+        softButton.Activated:Connect(function() selectDefenderShape("Soft") end)
+        squareButton.Activated:Connect(function() selectDefenderShape("Square") end)
+        circleButton.Activated:Connect(function() selectDefenderShape("Circle") end)
+        pillButton.Activated:Connect(function() selectDefenderShape("Pill") end)
+        ovalButton.Activated:Connect(function() selectDefenderShape("Oval") end)
 
         -- ==================================================
         -- ESCALA
@@ -14633,7 +15681,7 @@ do
 
         for index, entry in ipairs(swatches) do
             local sw = Instance.new("TextButton")
-            sw.Size = UDim2.fromOffset(44, 24)
+            sw.Size = UDim2.fromOffset(44, 28)
             sw.Position = UDim2.new(0, (index-1)*49, 0, 0)
             sw.BackgroundColor3 = entry[2]
             sw.BorderSizePixel = 0
@@ -14663,7 +15711,7 @@ do
         colorHint.Text = "El color se usa en el botón; Minimalista mantiene negro/blanco."
         colorHint.TextColor3 = Color3.fromRGB(110, 170, 215)
         colorHint.Font = Enum.Font.Gotham
-        colorHint.TextSize = 6
+        colorHint.TextSize = 8
         colorHint.TextXAlignment = Enum.TextXAlignment.Left
         colorHint.Parent = appearanceCard
 
@@ -14718,7 +15766,7 @@ do
 
         for index, entry in ipairs(letterSwatches) do
             local sw = Instance.new("TextButton")
-            sw.Size = UDim2.fromOffset(30, 24)
+            sw.Size = UDim2.fromOffset(32, 28)
             sw.Position = UDim2.new(0, (index - 1) * 35, 0, 0)
             sw.BackgroundColor3 = entry[2]
             sw.BorderSizePixel = 0
@@ -14883,7 +15931,7 @@ do
         accentHint.Text = "La línea usa el color del botón"
         accentHint.TextColor3 = Color3.fromRGB(110, 170, 215)
         accentHint.Font = Enum.Font.Gotham
-        accentHint.TextSize = 6
+        accentHint.TextSize = 7
         accentHint.TextWrapped = true
         accentHint.TextXAlignment = Enum.TextXAlignment.Left
         accentHint.Parent = appearanceCard
@@ -14923,7 +15971,7 @@ do
             defenderBorderThickness = 1.6
             defenderAccentEnabled = true
             defenderText = "DEFENDER"
-            defenderTextSize = 11
+            defenderTextSize = 12
             defenderTextColor = Color3.fromRGB(255, 255, 255)
             defenderColor = Color3.fromRGB(0, 170, 255)
             persistDefenderSettings()
@@ -14936,12 +15984,12 @@ do
         end)
 
         local footer = Instance.new("TextLabel")
-        footer.Size = UDim2.new(1, 0, 0, 18)
+        footer.Size = UDim2.new(1, 0, 0, 22)
         footer.BackgroundTransparency = 1
-        footer.Text = "Desliza ↔ para ver los controles completos   •   Guardado automático"
+        footer.Text = "DESLIZA HACIA ABAJO  •  CAMBIOS GUARDADOS AUTOMÁTICAMENTE"
         footer.TextColor3 = Color3.fromRGB(88, 148, 195)
         footer.Font = Enum.Font.Gotham
-        footer.TextSize = 6
+        footer.TextSize = 8
         footer.Parent = body
 
         -- Tanto X como minimizar eliminan por completo este panel.
@@ -14956,6 +16004,13 @@ do
             if window and window.Parent then
                 window.AnchorPoint = Vector2.new(0.5, 0.5)
                 window.Position = UDim2.fromScale(0.5, 0.5)
+                local camera = Workspace.CurrentCamera
+                if camera then
+                    local viewport = camera.ViewportSize
+                    local widthScale = (viewport.X - 20) / 350
+                    local heightScale = (viewport.Y - 76) / 520
+                    responsiveScale.Scale = math.clamp(math.min(1, widthScale, heightScale), 0.45, 1)
+                end
             end
         end
         keepCentered()
@@ -14971,6 +16026,40 @@ do
             outerGradient.Rotation = (outerGradient.Rotation + dt * 18) % 360
             outerGradient.Offset = Vector2.new(math.sin(os.clock() * 0.55) * 0.10, math.cos(os.clock() * 0.40) * 0.06)
             headerGradient.Rotation = (headerGradient.Rotation + dt * 9) % 360
+        end))
+
+        local function enhanceDefenderTextObject(obj)
+            if not obj or not obj.Parent then return end
+            if not (obj:IsA("TextLabel") or obj:IsA("TextButton") or obj:IsA("TextBox")) then
+                return
+            end
+
+            local currentSize = tonumber(obj.TextSize) or 0
+            if currentSize > 0 and currentSize <= 8 then
+                obj.TextSize = math.min(12, currentSize + 2)
+            elseif currentSize > 8 and currentSize <= 10 then
+                obj.TextSize = math.min(13, currentSize + 1)
+            elseif currentSize > 10 and currentSize <= 12 then
+                obj.TextSize = currentSize + 1
+            end
+
+            local color = obj.TextColor3
+            local brightness = color.R * 0.299 + color.G * 0.587 + color.B * 0.114
+            if brightness < 0.72 then
+                obj.TextColor3 = color:Lerp(Color3.fromRGB(202, 237, 255), 0.56)
+            end
+            obj.TextStrokeColor3 = Color3.fromRGB(0, 13, 34)
+            obj.TextStrokeTransparency = 0.48
+        end
+
+        for _, descendant in ipairs(screenGui:GetDescendants()) do
+            enhanceDefenderTextObject(descendant)
+        end
+
+        table.insert(defenderCustomizerConnections, screenGui.DescendantAdded:Connect(function(descendant)
+            task.defer(function()
+                enhanceDefenderTextObject(descendant)
+            end)
         end))
 
         refreshLists()
@@ -18675,6 +19764,8 @@ createToggle(
 -- ================= END =================
 -- ================= ANTI TURRET =================
 
+local noTurretEnabledShared = Config.NoTurretEnabled == true
+local antiTurretToggleEnabled = Config["Anti Torreta (Beta)"] == true
 local sentryEnabled = false
 local sentryConn
 
@@ -18769,9 +19860,10 @@ local function stopSentryWatch()
 end
 
 createToggle("Anti Torreta (Beta)", function(state)
-    sentryEnabled = state
+    antiTurretToggleEnabled = state == true
 
-    if state then
+    if antiTurretToggleEnabled or noTurretEnabledShared then
+        sentryEnabled = true
         startSentryWatch()
     else
         stopSentryWatch()
@@ -18973,6 +20065,680 @@ createToggle("Anti Torreta (Mas agresivo)", function(state)
         stopAggressiveWatch()
     end
 end)
+-- ============================================================
+-- NO TORRETA / BOTÓN FLOTANTE
+-- Reutiliza el comportamiento normal de Anti Torreta, no el modo agresivo.
+-- ============================================================
+do
+    local LocalPlayer = Players.LocalPlayer
+    local UserInputService = UIS
+    local noTurretEnabled = Config.NoTurretEnabled == true
+    local noTurretButtonGui = nil
+    local noTurretFrame = nil
+    local noTurretButton = nil
+    local noTurretStroke = nil
+    local noTurretGradient = nil
+    local noTurretAccent = nil
+    local noTurretLabel = nil
+    local noTurretCorner = nil
+    local noTurretCustomizerGui = nil
+    local noTurretCustomizerConnections = {}
+    local noTurretButtonConnections = {}
+
+    local function configColor(key, fallback)
+        local raw = Config[key]
+        if type(raw) == "table" and #raw >= 3 then
+            local r, g, b = tonumber(raw[1]), tonumber(raw[2]), tonumber(raw[3])
+            if r and g and b then
+                return Color3.fromRGB(
+                    math.clamp(math.floor(r + 0.5), 0, 255),
+                    math.clamp(math.floor(g + 0.5), 0, 255),
+                    math.clamp(math.floor(b + 0.5), 0, 255)
+                )
+            end
+        end
+        return fallback
+    end
+
+    local noTurretStyle = Config.NoTurretStyle == "Minimal" and "Minimal" or "Professional"
+    local allowedTurretShapes = {Rounded = true, Soft = true, Square = true, Circle = true, Pill = true, Oval = true}
+    local noTurretShape = allowedTurretShapes[Config.NoTurretShape] and Config.NoTurretShape or "Rounded"
+    local noTurretScale = tonumber(Config.NoTurretScale) or 1
+    if noTurretScale ~= noTurretScale or noTurretScale <= 0 or noTurretScale == math.huge then noTurretScale = 1 end
+    noTurretScale = math.clamp(noTurretScale, 0.5, 3)
+    local noTurretColor = configColor("NoTurretColor", Color3.fromRGB(255, 55, 83))
+    local noTurretTextColor = configColor("NoTurretTextColor", Color3.fromRGB(255, 255, 255))
+    local noTurretText = tostring(Config.NoTurretText or "NO TORRETA"):gsub("[%c]", "")
+    noTurretText = string.sub(noTurretText, 1, 18)
+    if noTurretText == "" then noTurretText = "NO TORRETA" end
+    local noTurretTextSize = math.clamp(tonumber(Config.NoTurretTextSize) or 10, 7, 26)
+    local noTurretBorderEnabled = Config.NoTurretBorderEnabled ~= false
+    local noTurretBorderThickness = math.clamp(tonumber(Config.NoTurretBorderThickness) or 1.6, 0, 5)
+    local noTurretAccentEnabled = Config.NoTurretAccentEnabled ~= false
+    local noTurretPosition = UDim2.new(0.80, 0, 0.72, 0)
+    do
+        local pos = Config.NoTurretButtonPos
+        if type(pos) == "table" and #pos >= 4 then
+            local xs, xo, ys, yo = tonumber(pos[1]), tonumber(pos[2]), tonumber(pos[3]), tonumber(pos[4])
+            if xs and xo and ys and yo then
+                noTurretPosition = UDim2.new(xs, xo, ys, yo)
+            end
+        end
+    end
+
+    local function persistNoTurretSettings()
+        Config.NoTurretEnabled = noTurretEnabled
+        Config.NoTurretStyle = noTurretStyle
+        Config.NoTurretShape = noTurretShape
+        Config.NoTurretScale = noTurretScale
+        Config.NoTurretColor = {
+            math.floor(noTurretColor.R * 255 + 0.5),
+            math.floor(noTurretColor.G * 255 + 0.5),
+            math.floor(noTurretColor.B * 255 + 0.5)
+        }
+        Config.NoTurretTextColor = {
+            math.floor(noTurretTextColor.R * 255 + 0.5),
+            math.floor(noTurretTextColor.G * 255 + 0.5),
+            math.floor(noTurretTextColor.B * 255 + 0.5)
+        }
+        Config.NoTurretText = noTurretText
+        Config.NoTurretTextSize = noTurretTextSize
+        Config.NoTurretBorderEnabled = noTurretBorderEnabled
+        Config.NoTurretBorderThickness = noTurretBorderThickness
+        Config.NoTurretAccentEnabled = noTurretAccentEnabled
+        Config.NoTurretButtonPos = {
+            noTurretPosition.X.Scale, noTurretPosition.X.Offset,
+            noTurretPosition.Y.Scale, noTurretPosition.Y.Offset
+        }
+        saveConfig()
+    end
+
+    local function noTurretDarken(color, amount)
+        local h, sat, value = Color3.toHSV(color)
+        return Color3.fromHSV(h, sat, math.clamp(value * amount, 0, 1))
+    end
+
+    local function applyNoTurretAppearance()
+        if not noTurretFrame or not noTurretFrame.Parent then return end
+        local isCircle = noTurretShape == "Circle"
+        local isOval = noTurretShape == "Oval"
+        if isCircle then
+            noTurretFrame.Size = UDim2.fromOffset(52, 52)
+            noTurretCorner.CornerRadius = UDim.new(1, 0)
+        else
+            noTurretFrame.Size = isOval and UDim2.fromOffset(96, 44)
+                or (noTurretStyle == "Minimal" and UDim2.fromOffset(104, 36) or UDim2.fromOffset(145, 46))
+            if noTurretShape == "Square" then
+                noTurretCorner.CornerRadius = UDim.new(0, 3)
+            elseif noTurretShape == "Soft" then
+                noTurretCorner.CornerRadius = UDim.new(0, 15)
+            elseif noTurretShape == "Pill" or isOval then
+                noTurretCorner.CornerRadius = UDim.new(1, 0)
+            else
+                noTurretCorner.CornerRadius = UDim.new(0, 11)
+            end
+        end
+        local scale = noTurretFrame:FindFirstChild("NoTurretUIScale")
+        if scale then scale.Scale = noTurretScale end
+        noTurretFrame.BackgroundColor3 = noTurretStyle == "Minimal"
+            and (noTurretEnabled and Color3.fromRGB(211, 22, 45) or Color3.fromRGB(0, 0, 0))
+            or noTurretDarken(noTurretColor, noTurretEnabled and 0.52 or 0.30)
+        noTurretFrame.BackgroundTransparency = 0
+        noTurretStroke.Enabled = noTurretBorderEnabled
+        noTurretStroke.Thickness = noTurretBorderThickness
+        noTurretStroke.Transparency = noTurretBorderEnabled and 0.06 or 1
+        noTurretStroke.Color = noTurretStyle == "Minimal" and noTurretColor or noTurretColor
+        noTurretGradient.Enabled = noTurretStyle == "Professional"
+        noTurretGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, noTurretDarken(noTurretColor, 0.45)),
+            ColorSequenceKeypoint.new(0.48, noTurretColor),
+            ColorSequenceKeypoint.new(1, noTurretDarken(noTurretColor, 0.65))
+        })
+        noTurretAccent.Visible = noTurretAccentEnabled and noTurretShape ~= "Circle"
+        noTurretAccent.BackgroundColor3 = noTurretColor
+        noTurretLabel.Text = isCircle and "T" or noTurretText
+        noTurretLabel.TextColor3 = noTurretTextColor
+        noTurretLabel.TextSize = noTurretTextSize
+        noTurretLabel.Font = noTurretStyle == "Minimal" and Enum.Font.GothamBold or Enum.Font.GothamBlack
+        noTurretLabel.TextTruncate = Enum.TextTruncate.AtEnd
+        if noTurretEnabled then
+            noTurretLabel.TextStrokeColor3 = Color3.fromRGB(60, 0, 10)
+            noTurretLabel.TextStrokeTransparency = 0.3
+        else
+            noTurretLabel.TextStrokeColor3 = Color3.fromRGB(0, 0, 0)
+            noTurretLabel.TextStrokeTransparency = noTurretStyle == "Minimal" and 0.35 or 0.55
+        end
+    end
+
+    local function setNoTurretEnabled(state, shouldPersist)
+        noTurretEnabled = state == true
+        noTurretEnabledShared = noTurretEnabled
+
+        if noTurretEnabled or antiTurretToggleEnabled then
+            sentryEnabled = true
+            startSentryWatch()
+        else
+            stopSentryWatch()
+        end
+
+        if noTurretButtonGui and noTurretButtonGui.Parent then
+            noTurretButtonGui.Enabled = noTurretEnabled
+        end
+        applyNoTurretAppearance()
+        if updateNoTurretSectionCard then updateNoTurretSectionCard(noTurretEnabled) end
+        if shouldPersist ~= false then persistNoTurretSettings() end
+    end
+
+    local function createNoTurretButton()
+        if noTurretButtonGui and noTurretButtonGui.Parent then return end
+        local screenGui = Instance.new("ScreenGui")
+        screenGui.Name = "TokitoNoTurretFloating"
+        screenGui.ResetOnSpawn = false
+        screenGui.IgnoreGuiInset = true
+        screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        screenGui.DisplayOrder = 1000007
+        screenGui.Enabled = noTurretEnabled
+        local parent
+        pcall(function() parent = gethui() end)
+        if not parent then parent = game:GetService("CoreGui") end
+        screenGui.Parent = parent
+        noTurretButtonGui = screenGui
+
+        local frame = Instance.new("Frame")
+        frame.Name = "NoTurretFloat"
+        frame.AnchorPoint = Vector2.new(0.5, 0.5)
+        frame.Position = noTurretPosition
+        frame.Size = UDim2.fromOffset(145, 46)
+        frame.BackgroundColor3 = Color3.fromRGB(30, 10, 18)
+        frame.BorderSizePixel = 0
+        frame.Active = true
+        frame.Parent = screenGui
+        noTurretFrame = frame
+        noTurretCorner = Instance.new("UICorner", frame)
+        noTurretCorner.CornerRadius = UDim.new(0, 11)
+        noTurretStroke = Instance.new("UIStroke", frame)
+        noTurretStroke.Thickness = noTurretBorderThickness
+        noTurretStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+        noTurretGradient = Instance.new("UIGradient", frame)
+        noTurretGradient.Rotation = 24
+        local scale = Instance.new("UIScale", frame)
+        scale.Name = "NoTurretUIScale"
+        scale.Scale = noTurretScale
+        noTurretAccent = Instance.new("Frame", frame)
+        noTurretAccent.Name = "Accent"
+        noTurretAccent.Size = UDim2.new(0, 3, 1, -12)
+        noTurretAccent.Position = UDim2.new(0, 5, 0, 6)
+        noTurretAccent.BorderSizePixel = 0
+        noTurretAccent.BackgroundColor3 = noTurretColor
+        Instance.new("UICorner", noTurretAccent).CornerRadius = UDim.new(1, 0)
+        noTurretButton = Instance.new("TextButton", frame)
+        noTurretButton.Name = "Toggle"
+        noTurretButton.Size = UDim2.fromScale(1, 1)
+        noTurretButton.Position = UDim2.fromScale(0, 0)
+        noTurretButton.BackgroundTransparency = 1
+        noTurretButton.BorderSizePixel = 0
+        noTurretButton.Text = ""
+        noTurretButton.AutoButtonColor = false
+        noTurretButton.Active = true
+        noTurretLabel = Instance.new("TextLabel", noTurretButton)
+        noTurretLabel.Name = "ButtonLabel"
+        noTurretLabel.BackgroundTransparency = 1
+        noTurretLabel.Position = UDim2.new(0, 10, 0, 0)
+        noTurretLabel.Size = UDim2.new(1, -20, 1, 0)
+        noTurretLabel.Text = noTurretText
+        noTurretLabel.TextColor3 = noTurretTextColor
+        noTurretLabel.Font = Enum.Font.GothamBlack
+        noTurretLabel.TextSize = noTurretTextSize
+        noTurretLabel.TextWrapped = false
+        noTurretLabel.Active = false
+
+        local dragging, moved, dragStart, startPosition, activeInput = false, false, nil, nil, nil
+        local suppressClick = false
+        local MOVE_THRESHOLD = 8
+        local function pointerInput(input)
+            return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+        end
+        local function beginDrag(input)
+            if not pointerInput(input) then return end
+            dragging, moved = true, false
+            dragStart = input.Position
+            startPosition = frame.Position
+            activeInput = input
+        end
+        local function updateDrag(input)
+            if not dragging or not dragStart or not startPosition or not activeInput then return end
+            if activeInput.UserInputType == Enum.UserInputType.Touch and input ~= activeInput then return end
+            local delta = input.Position - dragStart
+            if not moved and (math.abs(delta.X) > MOVE_THRESHOLD or math.abs(delta.Y) > MOVE_THRESHOLD) then
+                moved = true
+                suppressClick = true
+            end
+            if moved then
+                frame.Position = UDim2.new(startPosition.X.Scale, startPosition.X.Offset + delta.X,
+                    startPosition.Y.Scale, startPosition.Y.Offset + delta.Y)
+                noTurretPosition = frame.Position
+            end
+        end
+        frame.InputBegan:Connect(beginDrag)
+        noTurretButton.InputBegan:Connect(beginDrag)
+        table.insert(noTurretButtonConnections, UserInputService.InputChanged:Connect(function(input)
+            if not dragging or not activeInput then return end
+            if activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement then
+                updateDrag(input)
+            elseif activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput then
+                updateDrag(input)
+            end
+        end))
+        table.insert(noTurretButtonConnections, UserInputService.TouchMoved:Connect(function(input)
+            if dragging and activeInput == input then updateDrag(input) end
+        end))
+        table.insert(noTurretButtonConnections, UserInputService.InputEnded:Connect(function(input)
+            if not dragging or not activeInput then return end
+            if input ~= activeInput and activeInput.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+            local didMove = moved
+            dragging, activeInput = false, nil
+            if didMove then
+                persistNoTurretSettings()
+                task.delay(0.24, function() suppressClick = false end)
+            end
+        end))
+        noTurretButton.Activated:Connect(function()
+            if suppressClick then return end
+            setNoTurretEnabled(not noTurretEnabled)
+        end)
+        noTurretFrame = frame
+        applyNoTurretAppearance()
+    end
+
+    -- ------------------------------------------------------------
+    -- PERSONALIZADOR PROPIO: mismas opciones visuales que Defender,
+    -- sin lista ni controles para añadir/quitar ítems.
+    -- ------------------------------------------------------------
+    local function closeNoTurretCustomizer()
+        for _, connection in ipairs(noTurretCustomizerConnections) do
+            pcall(function() connection:Disconnect() end)
+        end
+        table.clear(noTurretCustomizerConnections)
+        if noTurretCustomizerGui then
+            pcall(function() noTurretCustomizerGui:Destroy() end)
+            noTurretCustomizerGui = nil
+        end
+    end
+
+    local function makeNoTurretCustomizer()
+        if noTurretCustomizerGui and noTurretCustomizerGui.Parent then return end
+        local screenGui = Instance.new("ScreenGui")
+        screenGui.Name = "NoTurretCustomizer"
+        screenGui.ResetOnSpawn = false
+        screenGui.IgnoreGuiInset = true
+        screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        screenGui.DisplayOrder = 1000008
+        local parent
+        pcall(function() parent = gethui() end)
+        if not parent then parent = game:GetService("CoreGui") end
+        screenGui.Parent = parent
+        noTurretCustomizerGui = screenGui
+
+        local window = Instance.new("Frame", screenGui)
+        window.Name = "NoTurretStudio"
+        window.Size = UDim2.fromOffset(348, 508)
+        window.AnchorPoint = Vector2.new(0.5, 0.5)
+        window.Position = UDim2.fromScale(0.5, 0.5)
+        window.BackgroundColor3 = Color3.fromRGB(5, 13, 27)
+        window.BorderSizePixel = 0
+        window.Active = true
+        Instance.new("UICorner", window).CornerRadius = UDim.new(0, 18)
+        local outerStroke = Instance.new("UIStroke", window)
+        outerStroke.Thickness = 2
+        outerStroke.Transparency = 0.04
+        outerStroke.Color = Color3.fromRGB(255, 63, 91)
+        local outerGradient = Instance.new("UIGradient", outerStroke)
+        outerGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 57, 92)),
+            ColorSequenceKeypoint.new(0.5, Color3.fromRGB(0, 192, 255)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 57, 92))
+        })
+        local panelGradient = Instance.new("UIGradient", window)
+        panelGradient.Rotation = 90
+        panelGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(18, 26, 47)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(5, 10, 23))
+        })
+        local header = Instance.new("Frame", window)
+        header.Size = UDim2.new(1, 0, 0, 51)
+        header.BackgroundColor3 = Color3.fromRGB(52, 18, 35)
+        header.BorderSizePixel = 0
+        Instance.new("UICorner", header).CornerRadius = UDim.new(0, 17)
+        local headerGradient = Instance.new("UIGradient", header)
+        headerGradient.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(97, 24, 48)),
+            ColorSequenceKeypoint.new(0.55, Color3.fromRGB(24, 32, 53)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(6, 24, 43))
+        })
+        local title = Instance.new("TextLabel", header)
+        title.BackgroundTransparency = 1
+        title.Position = UDim2.new(0, 13, 0, 6)
+        title.Size = UDim2.new(1, -65, 0, 23)
+        title.Text = "NO TORRETA STUDIO"
+        title.TextColor3 = Color3.fromRGB(255, 247, 249)
+        title.Font = Enum.Font.GothamBlack
+        title.TextSize = 12
+        title.TextXAlignment = Enum.TextXAlignment.Left
+        local subtitle = Instance.new("TextLabel", header)
+        subtitle.BackgroundTransparency = 1
+        subtitle.Position = UDim2.new(0, 13, 0, 30)
+        subtitle.Size = UDim2.new(1, -65, 0, 14)
+        subtitle.Text = "APARIENCIA DEL BOTÓN FLOTANTE"
+        subtitle.TextColor3 = Color3.fromRGB(237, 151, 176)
+        subtitle.Font = Enum.Font.GothamMedium
+        subtitle.TextSize = 8
+        subtitle.TextXAlignment = Enum.TextXAlignment.Left
+        local close = Instance.new("TextButton", header)
+        close.Size = UDim2.fromOffset(32, 32)
+        close.Position = UDim2.new(1, -41, 0.5, -16)
+        close.BackgroundColor3 = Color3.fromRGB(92, 26, 45)
+        close.BorderSizePixel = 0
+        close.AutoButtonColor = false
+        close.Text = "×"
+        close.TextColor3 = Color3.fromRGB(255, 246, 249)
+        close.Font = Enum.Font.GothamBlack
+        close.TextSize = 18
+        Instance.new("UICorner", close).CornerRadius = UDim.new(0, 10)
+        close.Activated:Connect(closeNoTurretCustomizer)
+
+        local body = Instance.new("ScrollingFrame", window)
+        body.Name = "Options"
+        body.Size = UDim2.new(1, -14, 1, -60)
+        body.Position = UDim2.new(0, 7, 0, 56)
+        body.BackgroundTransparency = 1
+        body.BorderSizePixel = 0
+        body.ScrollBarThickness = 3
+        body.ScrollBarImageColor3 = Color3.fromRGB(255, 72, 99)
+        body.ScrollingDirection = Enum.ScrollingDirection.Y
+        body.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        body.CanvasSize = UDim2.new()
+        local bodyPadding = Instance.new("UIPadding", body)
+        bodyPadding.PaddingLeft = UDim.new(0, 2)
+        bodyPadding.PaddingRight = UDim.new(0, 2)
+        bodyPadding.PaddingBottom = UDim.new(0, 8)
+        local bodyLayout = Instance.new("UIListLayout", body)
+        bodyLayout.Padding = UDim.new(0, 7)
+        bodyLayout.SortOrder = Enum.SortOrder.LayoutOrder
+        bodyLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+
+        local function makeCard(height, heading, hint)
+            local card = Instance.new("Frame", body)
+            card.Size = UDim2.new(1, -4, 0, height)
+            card.BackgroundColor3 = Color3.fromRGB(13, 22, 40)
+            card.BorderSizePixel = 0
+            Instance.new("UICorner", card).CornerRadius = UDim.new(0, 11)
+            local stroke = Instance.new("UIStroke", card)
+            stroke.Thickness = 0.9
+            stroke.Transparency = 0.28
+            stroke.Color = Color3.fromRGB(146, 50, 83)
+            local h = Instance.new("TextLabel", card)
+            h.BackgroundTransparency = 1
+            h.Position = UDim2.new(0, 10, 0, 5)
+            h.Size = UDim2.new(1, -20, 0, 15)
+            h.Text = heading
+            h.TextColor3 = Color3.fromRGB(247, 249, 255)
+            h.Font = Enum.Font.GothamBold
+            h.TextSize = 9
+            h.TextXAlignment = Enum.TextXAlignment.Left
+            local sub = Instance.new("TextLabel", card)
+            sub.BackgroundTransparency = 1
+            sub.Position = UDim2.new(0, 10, 0, 21)
+            sub.Size = UDim2.new(1, -20, 0, 12)
+            sub.Text = hint
+            sub.TextColor3 = Color3.fromRGB(171, 183, 207)
+            sub.Font = Enum.Font.Gotham
+            sub.TextSize = 7
+            sub.TextXAlignment = Enum.TextXAlignment.Left
+            return card
+        end
+        local function makeButton(parentFrame, textValue, size, position)
+            local button = Instance.new("TextButton", parentFrame)
+            button.Size = size
+            button.Position = position
+            button.BackgroundColor3 = Color3.fromRGB(22, 34, 56)
+            button.BorderSizePixel = 0
+            button.AutoButtonColor = false
+            button.Text = textValue
+            button.TextColor3 = Color3.fromRGB(224, 235, 249)
+            button.Font = Enum.Font.GothamBold
+            button.TextSize = 8
+            Instance.new("UICorner", button).CornerRadius = UDim.new(0, 8)
+            local stroke = Instance.new("UIStroke", button)
+            stroke.Thickness = 0.8
+            stroke.Transparency = 0.42
+            stroke.Color = Color3.fromRGB(103, 81, 125)
+            return button
+        end
+        local function makeInput(parentFrame, placeholder, size, position, value)
+            local input = Instance.new("TextBox", parentFrame)
+            input.Size = size
+            input.Position = position
+            input.BackgroundColor3 = Color3.fromRGB(5, 13, 28)
+            input.BorderSizePixel = 0
+            input.ClearTextOnFocus = false
+            input.PlaceholderText = placeholder
+            input.Text = value or ""
+            input.TextColor3 = Color3.fromRGB(244, 248, 255)
+            input.PlaceholderColor3 = Color3.fromRGB(140, 157, 185)
+            input.Font = Enum.Font.GothamMedium
+            input.TextSize = 10
+            input.TextXAlignment = Enum.TextXAlignment.Center
+            Instance.new("UICorner", input).CornerRadius = UDim.new(0, 7)
+            local stroke = Instance.new("UIStroke", input)
+            stroke.Thickness = 0.8
+            stroke.Transparency = 0.5
+            stroke.Color = Color3.fromRGB(95, 106, 141)
+            return input
+        end
+        local function colorToHex(color)
+            return string.format("#%02X%02X%02X", math.floor(color.R * 255 + 0.5), math.floor(color.G * 255 + 0.5), math.floor(color.B * 255 + 0.5))
+        end
+        local function parseHex(value)
+            local hex = tostring(value or ""):gsub("#", "")
+            if #hex ~= 6 or not hex:match("^%x%x%x%x%x%x$") then return nil end
+            return Color3.fromRGB(tonumber(hex:sub(1, 2), 16), tonumber(hex:sub(3, 4), 16), tonumber(hex:sub(5, 6), 16))
+        end
+        local controls = {}
+        local function refreshInputs()
+            if controls.buttonColor then controls.buttonColor.Text = colorToHex(noTurretColor) end
+            if controls.textColor then controls.textColor.Text = colorToHex(noTurretTextColor) end
+            if controls.labelText then controls.labelText.Text = noTurretText end
+            if controls.textSize then controls.textSize.Text = tostring(noTurretTextSize) end
+            if controls.scale then controls.scale.Text = tostring(math.floor(noTurretScale * 100 + 0.5)) .. "%" end
+            if controls.border then controls.border.Text = noTurretBorderEnabled and "BORDE: ON" or "BORDE: OFF"; controls.border.BackgroundColor3 = noTurretBorderEnabled and Color3.fromRGB(90, 32, 58) or Color3.fromRGB(22, 34, 56) end
+            if controls.accent then controls.accent.Text = noTurretAccentEnabled and "LÍNEA: ON" or "LÍNEA: OFF"; controls.accent.BackgroundColor3 = noTurretAccentEnabled and Color3.fromRGB(90, 32, 58) or Color3.fromRGB(22, 34, 56) end
+            if controls.thickness then controls.thickness.Text = string.format("GROSOR %.1f", noTurretBorderThickness) end
+            if controls.stylePro then controls.stylePro.BackgroundColor3 = noTurretStyle == "Professional" and Color3.fromRGB(118, 32, 64) or Color3.fromRGB(22, 34, 56) end
+            if controls.styleMinimal then controls.styleMinimal.BackgroundColor3 = noTurretStyle == "Minimal" and Color3.fromRGB(118, 32, 64) or Color3.fromRGB(22, 34, 56) end
+            for shape, button in pairs(controls.shapeButtons or {}) do
+                button.BackgroundColor3 = noTurretShape == shape and Color3.fromRGB(118, 32, 64) or Color3.fromRGB(22, 34, 56)
+            end
+        end
+        local function commitAppearance()
+            persistNoTurretSettings()
+            applyNoTurretAppearance()
+            refreshInputs()
+        end
+
+        local styleCard = makeCard(74, "ESTILO", "Profesional con degradado o minimalista negro/rojo")
+        controls.stylePro = makeButton(styleCard, "PROFESIONAL", UDim2.new(0.5, -15, 0, 30), UDim2.new(0, 10, 0, 40))
+        controls.styleMinimal = makeButton(styleCard, "MINIMALISTA", UDim2.new(0.5, -15, 0, 30), UDim2.new(0.5, 5, 0, 40))
+        controls.stylePro.Activated:Connect(function() noTurretStyle = "Professional"; commitAppearance() end)
+        controls.styleMinimal.Activated:Connect(function() noTurretStyle = "Minimal"; commitAppearance() end)
+
+        local shapeCard = makeCard(129, "FORMA", "Seis variantes de borde")
+        controls.shapeButtons = {}
+        local shapeOptions = {
+            {"REDONDEADA", "Rounded"}, {"SOFT", "Soft"}, {"CUADRADA", "Square"},
+            {"CIRCULAR", "Circle"}, {"PÍLDORA", "Pill"}, {"OVALADA", "Oval"}
+        }
+        for i, option in ipairs(shapeOptions) do
+            local row = i > 3 and 1 or 0
+            local col = (i - 1) % 3
+            local b = makeButton(shapeCard, option[1], UDim2.new(0.333, -8, 0, 31), UDim2.new(col / 3, col == 0 and 9 or 4, 0, 43 + row * 37))
+            controls.shapeButtons[option[2]] = b
+            b.Activated:Connect(function() noTurretShape = option[2]; commitAppearance() end)
+        end
+
+        local scaleCard = makeCard(86, "TAMAÑO", "100% = tamaño normal; se guarda automáticamente")
+        controls.scale = makeInput(scaleCard, "100%", UDim2.fromOffset(104, 30), UDim2.new(0.5, -52, 0, 42), "100%")
+        local scaleMinus = makeButton(scaleCard, "−", UDim2.fromOffset(33, 30), UDim2.new(0, 12, 0, 42))
+        local scalePlus = makeButton(scaleCard, "+", UDim2.fromOffset(33, 30), UDim2.new(1, -45, 0, 42))
+        local function applyScale(value)
+            if not value or value ~= value or value <= 0 or value == math.huge then refreshInputs(); return end
+            noTurretScale = math.clamp(value, 0.5, 3)
+            commitAppearance()
+        end
+        scaleMinus.Activated:Connect(function() applyScale(noTurretScale * 0.9) end)
+        scalePlus.Activated:Connect(function() applyScale(noTurretScale * 1.1) end)
+        controls.scale.FocusLost:Connect(function()
+            local value = tonumber(controls.scale.Text:gsub("%%", ""):gsub(",", "."))
+            applyScale(value and value / 100 or nil)
+        end)
+
+        local borderCard = makeCard(112, "BORDE Y DETALLES", "Grosor del contorno y línea de acento")
+        controls.border = makeButton(borderCard, "BORDE: ON", UDim2.fromOffset(106, 29), UDim2.new(0, 10, 0, 42))
+        controls.thickness = makeButton(borderCard, "GROSOR 1.6", UDim2.fromOffset(100, 29), UDim2.new(0.5, -50, 0, 42))
+        local thicknessMinus = makeButton(borderCard, "−", UDim2.fromOffset(27, 29), UDim2.new(1, -64, 0, 42))
+        local thicknessPlus = makeButton(borderCard, "+", UDim2.fromOffset(27, 29), UDim2.new(1, -33, 0, 42))
+        controls.accent = makeButton(borderCard, "LÍNEA: ON", UDim2.fromOffset(106, 25), UDim2.new(0, 10, 1, -29))
+        controls.border.Activated:Connect(function() noTurretBorderEnabled = not noTurretBorderEnabled; commitAppearance() end)
+        controls.accent.Activated:Connect(function() noTurretAccentEnabled = not noTurretAccentEnabled; commitAppearance() end)
+        thicknessMinus.Activated:Connect(function() noTurretBorderThickness = math.max(0, noTurretBorderThickness - 0.5); commitAppearance() end)
+        thicknessPlus.Activated:Connect(function() noTurretBorderThickness = math.min(5, noTurretBorderThickness + 0.5); commitAppearance() end)
+
+        local appearanceCard = makeCard(205, "APARIENCIA", "Texto y colores personalizados")
+        local buttonColorLabel = Instance.new("TextLabel", appearanceCard)
+        buttonColorLabel.BackgroundTransparency = 1
+        buttonColorLabel.Position = UDim2.new(0, 10, 0, 40)
+        buttonColorLabel.Size = UDim2.fromOffset(65, 20)
+        buttonColorLabel.Text = "COLOR"
+        buttonColorLabel.TextColor3 = Color3.fromRGB(203, 213, 232)
+        buttonColorLabel.Font = Enum.Font.GothamBold
+        buttonColorLabel.TextSize = 8
+        buttonColorLabel.TextXAlignment = Enum.TextXAlignment.Left
+        controls.buttonColor = makeInput(appearanceCard, "#FF3753", UDim2.fromOffset(102, 28), UDim2.new(0, 80, 0, 37), colorToHex(noTurretColor))
+        local swatches = {
+            {"ROJO", Color3.fromRGB(255, 55, 83)}, {"AZUL", Color3.fromRGB(0, 150, 255)},
+            {"CYAN", Color3.fromRGB(0, 220, 255)}, {"MORADO", Color3.fromRGB(170, 70, 255)},
+            {"VERDE", Color3.fromRGB(42, 224, 145)}
+        }
+        for i, swatch in ipairs(swatches) do
+            local btn = makeButton(appearanceCard, swatch[1], UDim2.new(0.2, -7, 0, 24), UDim2.new((i - 1) * 0.2, 5, 0, 68))
+            btn.TextSize = 6
+            btn.BackgroundColor3 = noTurretDarken(swatch[2], 0.5)
+            btn.Activated:Connect(function() noTurretColor = swatch[2]; commitAppearance() end)
+        end
+        local textColorLabel = Instance.new("TextLabel", appearanceCard)
+        textColorLabel.BackgroundTransparency = 1
+        textColorLabel.Position = UDim2.new(0, 10, 0, 98)
+        textColorLabel.Size = UDim2.fromOffset(65, 20)
+        textColorLabel.Text = "TEXTO"
+        textColorLabel.TextColor3 = Color3.fromRGB(203, 213, 232)
+        textColorLabel.Font = Enum.Font.GothamBold
+        textColorLabel.TextSize = 8
+        textColorLabel.TextXAlignment = Enum.TextXAlignment.Left
+        controls.textColor = makeInput(appearanceCard, "#FFFFFF", UDim2.fromOffset(102, 26), UDim2.new(0, 80, 0, 94), colorToHex(noTurretTextColor))
+        controls.labelText = makeInput(appearanceCard, "Texto del botón", UDim2.new(1, -90, 0, 27), UDim2.new(0, 10, 0, 128), noTurretText)
+        controls.textSize = makeInput(appearanceCard, "10", UDim2.fromOffset(58, 27), UDim2.new(1, -68, 0, 128), tostring(noTurretTextSize))
+        controls.buttonColor.FocusLost:Connect(function()
+            local value = parseHex(controls.buttonColor.Text)
+            if value then noTurretColor = value end
+            commitAppearance()
+        end)
+        controls.textColor.FocusLost:Connect(function()
+            local value = parseHex(controls.textColor.Text)
+            if value then noTurretTextColor = value end
+            commitAppearance()
+        end)
+        controls.labelText.FocusLost:Connect(function()
+            local cleaned = tostring(controls.labelText.Text or ""):gsub("[%c]", "")
+            cleaned = string.sub(cleaned, 1, 18)
+            if cleaned ~= "" then noTurretText = cleaned end
+            commitAppearance()
+        end)
+        controls.textSize.FocusLost:Connect(function()
+            local value = tonumber(controls.textSize.Text)
+            if value and value == value then noTurretTextSize = math.clamp(math.floor(value + 0.5), 7, 26) end
+            commitAppearance()
+        end)
+
+        local resetCard = makeCard(55, "RESTABLECER", "Vuelve a la apariencia predeterminada")
+        local reset = makeButton(resetCard, "RESTABLECER APARIENCIA", UDim2.new(1, -20, 0, 28), UDim2.new(0, 10, 0, 25))
+        reset.Activated:Connect(function()
+            noTurretStyle = "Professional"
+            noTurretShape = "Rounded"
+            noTurretScale = 1
+            noTurretColor = Color3.fromRGB(255, 55, 83)
+            noTurretTextColor = Color3.fromRGB(255, 255, 255)
+            noTurretText = "NO TORRETA"
+            noTurretTextSize = 10
+            noTurretBorderEnabled = true
+            noTurretBorderThickness = 1.6
+            noTurretAccentEnabled = true
+            commitAppearance()
+        end)
+
+        local viewportConnection
+        local function fitWindow()
+            local camera = Workspace.CurrentCamera
+            if not camera then return end
+            local viewport = camera.ViewportSize
+            local scale = math.clamp(math.min((viewport.X - 20) / 348, (viewport.Y - 30) / 508, 1), 0.45, 1)
+            local uiScale = window:FindFirstChildOfClass("UIScale")
+            if not uiScale then uiScale = Instance.new("UIScale", window) end
+            uiScale.Scale = scale
+        end
+        fitWindow()
+        if Workspace.CurrentCamera then
+            viewportConnection = Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(fitWindow)
+            table.insert(noTurretCustomizerConnections, viewportConnection)
+        end
+        table.insert(noTurretCustomizerConnections, RunService.RenderStepped:Connect(function(dt)
+            if window.Parent then
+                outerGradient.Rotation = (outerGradient.Rotation + dt * 18) % 360
+                headerGradient.Rotation = (headerGradient.Rotation + dt * 8) % 360
+            end
+        end))
+        refreshInputs()
+    end
+
+    __TOKITO_ENV.__TokitoOpenNoTurretCustomizer = makeNoTurretCustomizer
+    __TOKITO_ENV.__TokitoToggleNoTurret = function()
+        setNoTurretEnabled(not noTurretEnabled)
+    end
+
+    createNoTurretButton()
+    setNoTurretEnabled(noTurretEnabled, false)
+    
+    local previousCleanup = __TOKITO_ENV.__TokitoHubCleanup
+    __TOKITO_ENV.__TokitoHubCleanup = function()
+        setNoTurretEnabled(false, false)
+        if not antiTurretToggleEnabled then
+            stopSentryWatch()
+        end
+        closeNoTurretCustomizer()
+        for _, connection in ipairs(noTurretButtonConnections) do
+            pcall(function() connection:Disconnect() end)
+        end
+        table.clear(noTurretButtonConnections)
+        if noTurretButtonGui then
+            pcall(function() noTurretButtonGui:Destroy() end)
+            noTurretButtonGui = nil
+        end
+        __TOKITO_ENV.__TokitoOpenNoTurretCustomizer = nil
+        __TOKITO_ENV.__TokitoToggleNoTurret = nil
+        pcall(function()
+            if type(previousCleanup) == "function" then previousCleanup() end
+        end)
+    end
+end
+
 -- ============================================================
 -- MULTIPLE EMPTY BASES ESP (Rojo, Texto "Empty Base" a distancia)
 -- ============================================================
