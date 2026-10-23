@@ -4,7 +4,7 @@
 -- ============================================================
 local __TOKITO_ENV = getgenv()
 local __TOKITO_COREGUI = game:GetService("CoreGui")
-local __TOKITO_VERSION = 16
+local __TOKITO_VERSION = 18
 local __TOKITO_EXISTING = __TOKITO_COREGUI:FindFirstChild("TokitoHub")
 
 if __TOKITO_EXISTING then
@@ -388,6 +388,49 @@ local buttons={}
 local order={"STEAL","PinPon","MUSICA","PERSONALIZACION","Toggles","VISUALES","TEXTURAS","OPTIMIZACIÓN","MOVILIDAD","UTILIDADES","GENERAL"}
 local current="STEAL"
 
+local function selectSection(name)
+ if not sections[name] then return end
+ current=name
+
+ for n,p in pairs(sections) do
+  p.Visible=(n==name)
+ end
+
+ for n,b in pairs(buttons) do
+  local active=(n==name)
+  b.BackgroundColor3=active and Color3.fromRGB(0,72,132) or Color3.fromRGB(10,27,49)
+  b.TextColor3=active and Color3.fromRGB(255,255,255) or Color3.fromRGB(220,242,255)
+  b.TextStrokeColor3=Color3.fromRGB(0,35,90)
+  b.TextStrokeTransparency=active and .12 or .25
+
+  local tabGradient=b:FindFirstChildOfClass("UIGradient")
+  if tabGradient then
+   tabGradient.Color=active and ColorSequence.new({
+    ColorSequenceKeypoint.new(0,Color3.fromRGB(0,100,185)),
+    ColorSequenceKeypoint.new(.5,Color3.fromRGB(0,62,125)),
+    ColorSequenceKeypoint.new(1,Color3.fromRGB(0,38,88))
+   }) or ColorSequence.new({
+    ColorSequenceKeypoint.new(0,Color3.fromRGB(20,49,79)),
+    ColorSequenceKeypoint.new(.5,Color3.fromRGB(12,32,57)),
+    ColorSequenceKeypoint.new(1,Color3.fromRGB(8,22,41))
+   })
+  end
+
+  local bs=b:FindFirstChild("RGBStroke")
+  if bs then
+   bs.Transparency=active and .035 or .22
+   bs.Thickness=active and 2 or 1.45
+  end
+
+  local ac=b:FindFirstChild("RGBAccent")
+  if ac then
+   ac.BackgroundTransparency=active and .01 or .22
+   local glow=ac:FindFirstChild("RGBGlow")
+   if glow then glow.Transparency=active and .10 or .38 end
+  end
+ end
+end
+
 local function makeSection(name)
  local page=Instance.new("ScrollingFrame",content)
  page.Name=name
@@ -465,49 +508,7 @@ local function makeSection(name)
  buttons[name]=tab
 
  tab.MouseButton1Click:Connect(function()
-  current=name
-
-  for n,p in pairs(sections) do
-   p.Visible=(n==name)
-  end
-
-  for n,b in pairs(buttons) do
-   local active=(n==name)
-
-   b.BackgroundColor3=active and Color3.fromRGB(0,72,132) or Color3.fromRGB(10,27,49)
-   b.TextColor3=active and Color3.fromRGB(255,255,255) or Color3.fromRGB(220,242,255)
-   b.TextStrokeColor3=Color3.fromRGB(0,35,90)
-   b.TextStrokeTransparency=active and .12 or .25
-
-   local tabGradient=b:FindFirstChildOfClass("UIGradient")
-   if tabGradient then
-    tabGradient.Color=active and ColorSequence.new({
-     ColorSequenceKeypoint.new(0,Color3.fromRGB(0,100,185)),
-     ColorSequenceKeypoint.new(.5,Color3.fromRGB(0,62,125)),
-     ColorSequenceKeypoint.new(1,Color3.fromRGB(0,38,88))
-    }) or ColorSequence.new({
-     ColorSequenceKeypoint.new(0,Color3.fromRGB(20,49,79)),
-     ColorSequenceKeypoint.new(.5,Color3.fromRGB(12,32,57)),
-     ColorSequenceKeypoint.new(1,Color3.fromRGB(8,22,41))
-    })
-   end
-
-   local bs=b:FindFirstChild("RGBStroke")
-   if bs then
-    bs.Transparency=active and .035 or .22
-    bs.Thickness=active and 2 or 1.45
-   end
-
-   local ac=b:FindFirstChild("RGBAccent")
-   if ac then
-    ac.BackgroundTransparency=active and .01 or .22
-
-    local glow=ac:FindFirstChild("RGBGlow")
-    if glow then
-     glow.Transparency=active and .10 or .38
-    end
-   end
-  end
+  selectSection(name)
  end)
 end
 
@@ -930,6 +931,484 @@ if currentAccent then
  local currentGlow=currentAccent:FindFirstChild("RGBGlow")
  if currentGlow then
   currentGlow.Transparency=.08
+ end
+end
+
+-- ============================================================
+-- BUSCADOR GLOBAL DE OPCIONES
+-- Busca por coincidencia parcial y permite cambiar toggles desde los resultados sin navegar.
+-- ============================================================
+local searchEntries = {}
+local registeredSearchRows = {}
+local searchEntryByRow = {}
+local searchItemSequence = 0
+local searchInput
+local searchResults
+local searchResultList
+local searchCountLabel
+local searchEmptyLabel
+local refreshSearchResults
+
+local function normalizeSearchText(value)
+ local textValue=string.lower(tostring(value or ""))
+ textValue=textValue:gsub("á","a"):gsub("à","a"):gsub("ä","a"):gsub("â","a")
+ textValue=textValue:gsub("é","e"):gsub("è","e"):gsub("ë","e"):gsub("ê","e")
+ textValue=textValue:gsub("í","i"):gsub("ì","i"):gsub("ï","i"):gsub("î","i")
+ textValue=textValue:gsub("ó","o"):gsub("ò","o"):gsub("ö","o"):gsub("ô","o")
+ textValue=textValue:gsub("ú","u"):gsub("ù","u"):gsub("ü","u"):gsub("û","u")
+ textValue=textValue:gsub("ñ","n")
+ return textValue
+end
+
+local function compactSearchText(value)
+ return normalizeSearchText(value):gsub("%s+",""):gsub("[^%w]","")
+end
+
+local function trimSearchText(value)
+ return tostring(value or ""):match("^%s*(.-)%s*$") or ""
+end
+
+local function getSearchEntryName(entry)
+ if entry.Label and entry.Label.Parent and trimSearchText(entry.Label.Text)~="" then
+  return trimSearchText(entry.Label.Text)
+ end
+ if entry.Row and entry.Row.Parent and entry.Row:IsA("TextButton") and trimSearchText(entry.Row.Text)~="" then
+  return trimSearchText(entry.Row.Text)
+ end
+ return trimSearchText(entry.Name)
+end
+
+local searchBar=Instance.new("Frame",content)
+searchBar.Name="GlobalOptionSearch"
+searchBar.Size=UDim2.new(1,-12,0,27)
+searchBar.Position=UDim2.new(0,6,0,6)
+searchBar.BackgroundColor3=Color3.fromRGB(8,24,43)
+searchBar.BorderSizePixel=0
+searchBar.ZIndex=60
+Instance.new("UICorner",searchBar).CornerRadius=UDim.new(0,8)
+local searchBarStroke=Instance.new("UIStroke",searchBar)
+searchBarStroke.Thickness=1.25
+searchBarStroke.Transparency=.18
+searchBarStroke.Color=Color3.fromRGB(0,155,240)
+local searchBarGradient=Instance.new("UIGradient",searchBar)
+searchBarGradient.Color=ColorSequence.new({
+ ColorSequenceKeypoint.new(0,Color3.fromRGB(14,35,59)),
+ ColorSequenceKeypoint.new(.5,Color3.fromRGB(8,25,45)),
+ ColorSequenceKeypoint.new(1,Color3.fromRGB(13,31,53))
+})
+
+searchInput=Instance.new("TextBox",searchBar)
+searchInput.Name="SearchInput"
+searchInput.Position=UDim2.new(0,12,0,0)
+searchInput.Size=UDim2.new(1,-43,1,0)
+searchInput.BackgroundTransparency=1
+searchInput.BorderSizePixel=0
+searchInput.ClearTextOnFocus=false
+searchInput.Text=""
+searchInput.PlaceholderText="Buscar opciones... (ej. au)"
+searchInput.PlaceholderColor3=Color3.fromRGB(111,151,184)
+searchInput.TextColor3=Color3.fromRGB(242,250,255)
+searchInput.Font=Enum.Font.GothamMedium
+searchInput.TextSize=10
+searchInput.TextXAlignment=Enum.TextXAlignment.Left
+searchInput.ZIndex=61
+
+local searchClear=Instance.new("TextButton",searchBar)
+searchClear.Name="ClearSearch"
+searchClear.Size=UDim2.new(0,22,0,21)
+searchClear.Position=UDim2.new(1,-26,0,3)
+searchClear.BackgroundTransparency=1
+searchClear.BorderSizePixel=0
+searchClear.AutoButtonColor=false
+searchClear.Text="×"
+searchClear.TextColor3=Color3.fromRGB(105,190,230)
+searchClear.Font=Enum.Font.GothamMedium
+searchClear.TextSize=17
+searchClear.ZIndex=62
+searchClear.Visible=false
+
+searchResults=Instance.new("Frame",content)
+searchResults.Name="GlobalSearchResults"
+searchResults.Position=UDim2.new(0,6,0,36)
+searchResults.Size=UDim2.new(1,-12,1,-42)
+searchResults.BackgroundColor3=Color3.fromRGB(7,15,28)
+searchResults.BackgroundTransparency=.025
+searchResults.BorderSizePixel=0
+searchResults.Visible=false
+searchResults.ZIndex=45
+searchResults.ClipsDescendants=true
+Instance.new("UICorner",searchResults).CornerRadius=UDim.new(0,9)
+local searchResultsStroke=Instance.new("UIStroke",searchResults)
+searchResultsStroke.Thickness=1.1
+searchResultsStroke.Transparency=.25
+searchResultsStroke.Color=Color3.fromRGB(0,125,205)
+
+searchCountLabel=Instance.new("TextLabel",searchResults)
+searchCountLabel.Name="SearchResultCount"
+searchCountLabel.Position=UDim2.new(0,8,0,3)
+searchCountLabel.Size=UDim2.new(1,-16,0,14)
+searchCountLabel.BackgroundTransparency=1
+searchCountLabel.Text="ESCRIBE PARA BUSCAR"
+searchCountLabel.TextColor3=Color3.fromRGB(82,190,245)
+searchCountLabel.Font=Enum.Font.GothamBold
+searchCountLabel.TextSize=8
+searchCountLabel.TextXAlignment=Enum.TextXAlignment.Left
+searchCountLabel.ZIndex=46
+
+searchResultList=Instance.new("ScrollingFrame",searchResults)
+searchResultList.Name="SearchResultList"
+searchResultList.Position=UDim2.new(0,4,0,19)
+searchResultList.Size=UDim2.new(1,-8,1,-23)
+searchResultList.BackgroundTransparency=1
+searchResultList.BorderSizePixel=0
+searchResultList.ScrollBarThickness=2
+searchResultList.ScrollBarImageColor3=Color3.fromRGB(0,170,255)
+searchResultList.ScrollBarImageTransparency=.15
+searchResultList.AutomaticCanvasSize=Enum.AutomaticSize.Y
+searchResultList.CanvasSize=UDim2.new()
+searchResultList.ScrollingDirection=Enum.ScrollingDirection.Y
+searchResultList.ZIndex=46
+local searchResultLayout=Instance.new("UIListLayout",searchResultList)
+searchResultLayout.Padding=UDim.new(0,4)
+searchResultLayout.SortOrder=Enum.SortOrder.LayoutOrder
+local searchResultPadding=Instance.new("UIPadding",searchResultList)
+searchResultPadding.PaddingTop=UDim.new(0,2)
+searchResultPadding.PaddingBottom=UDim.new(0,4)
+searchResultPadding.PaddingLeft=UDim.new(0,2)
+searchResultPadding.PaddingRight=UDim.new(0,3)
+
+searchEmptyLabel=Instance.new("TextLabel",searchResultList)
+searchEmptyLabel.Name="SearchEmptyState"
+searchEmptyLabel.Size=UDim2.new(1,-4,0,52)
+searchEmptyLabel.BackgroundTransparency=1
+searchEmptyLabel.Text="NO SE ENCONTRARON OPCIONES"
+searchEmptyLabel.TextColor3=Color3.fromRGB(124,150,179)
+searchEmptyLabel.Font=Enum.Font.GothamBold
+searchEmptyLabel.TextSize=9
+searchEmptyLabel.TextWrapped=true
+searchEmptyLabel.Visible=false
+searchEmptyLabel.LayoutOrder=0
+searchEmptyLabel.ZIndex=47
+
+local function addSearchResult(entry, layoutOrder)
+ local resultButton=Instance.new("TextButton")
+ resultButton.Name="SearchResult"
+ resultButton.Size=UDim2.new(1,-4,0,36)
+ resultButton.BackgroundColor3=Color3.fromRGB(13,31,51)
+ resultButton.BorderSizePixel=0
+ resultButton.AutoButtonColor=false
+ resultButton.Text=""
+ resultButton.LayoutOrder=layoutOrder
+ resultButton.ZIndex=47
+ resultButton.Parent=searchResultList
+ Instance.new("UICorner",resultButton).CornerRadius=UDim.new(0,7)
+ local resultStroke=Instance.new("UIStroke",resultButton)
+ resultStroke.Thickness=1
+ resultStroke.Transparency=.48
+ resultStroke.Color=Color3.fromRGB(25,102,156)
+
+ local resultTitle=Instance.new("TextLabel",resultButton)
+ resultTitle.Name="OptionName"
+ resultTitle.Position=UDim2.new(0,8,0,2)
+ resultTitle.Size=UDim2.new(1,-58,0,16)
+ resultTitle.BackgroundTransparency=1
+ resultTitle.Text=getSearchEntryName(entry)
+ resultTitle.TextColor3=Color3.fromRGB(239,248,255)
+ resultTitle.Font=Enum.Font.GothamBold
+ resultTitle.TextSize=10
+ resultTitle.TextXAlignment=Enum.TextXAlignment.Left
+ resultTitle.TextTruncate=Enum.TextTruncate.AtEnd
+ resultTitle.ZIndex=48
+
+ local resultSection=Instance.new("TextLabel",resultButton)
+ resultSection.Name="OptionSection"
+ resultSection.Position=UDim2.new(0,8,0,18)
+ resultSection.Size=UDim2.new(1,-54,0,12)
+ resultSection.BackgroundTransparency=1
+ resultSection.Text=string.upper(tostring(entry.Section or "GENERAL"))
+ resultSection.TextColor3=Color3.fromRGB(91,174,222)
+ resultSection.Font=Enum.Font.GothamMedium
+ resultSection.TextSize=8
+ resultSection.TextXAlignment=Enum.TextXAlignment.Left
+ resultSection.TextTruncate=Enum.TextTruncate.AtEnd
+ resultSection.ZIndex=48
+
+ local isToggle=entry.Kind=="TOGGLE" and type(entry.Toggle)=="function"
+ if isToggle then
+  local enabled=false
+  if type(entry.GetState)=="function" then
+   local ok,value=pcall(entry.GetState)
+   enabled=ok and value==true
+  else
+   enabled=Config[entry.ConfigKey or entry.Name]==true
+  end
+
+  local switch=Instance.new("Frame",resultButton)
+  switch.Name="SearchSwitch"
+  switch.Size=UDim2.new(0,31,0,16)
+  switch.Position=UDim2.new(1,-39,0.5,-8)
+  switch.BackgroundColor3=enabled and Color3.fromRGB(0,150,220) or Color3.fromRGB(43,56,73)
+  switch.BorderSizePixel=0
+  switch.ZIndex=48
+  Instance.new("UICorner",switch).CornerRadius=UDim.new(1,0)
+  local switchStroke=Instance.new("UIStroke",switch)
+  switchStroke.Thickness=1
+  switchStroke.Transparency=enabled and .12 or .38
+  switchStroke.Color=enabled and Color3.fromRGB(75,220,255) or Color3.fromRGB(91,116,143)
+
+  local switchDot=Instance.new("Frame",switch)
+  switchDot.Name="Knob"
+  switchDot.Size=UDim2.new(0,10,0,10)
+  switchDot.Position=enabled and UDim2.new(1,-13,0.5,-5) or UDim2.new(0,3,0.5,-5)
+  switchDot.BackgroundColor3=Color3.fromRGB(239,250,255)
+  switchDot.BorderSizePixel=0
+  switchDot.ZIndex=49
+  Instance.new("UICorner",switchDot).CornerRadius=UDim.new(1,0)
+ else
+  local actionTag=Instance.new("TextLabel",resultButton)
+  actionTag.Name="SearchActionType"
+  actionTag.Size=UDim2.new(0,43,0,15)
+  actionTag.Position=UDim2.new(1,-49,0,10)
+  actionTag.BackgroundColor3=Color3.fromRGB(19,48,72)
+  actionTag.BorderSizePixel=0
+  actionTag.Font=Enum.Font.GothamBold
+  actionTag.TextSize=7
+  actionTag.Text=entry.Kind=="ACTION" and "EJECUTAR" or "CONTROL"
+  actionTag.TextColor3=Color3.fromRGB(120,203,242)
+  actionTag.ZIndex=48
+  Instance.new("UICorner",actionTag).CornerRadius=UDim.new(0,5)
+ end
+
+ resultButton.MouseEnter:Connect(function()
+  if resultButton.Parent then
+   TweenService:Create(resultButton,TweenInfo.new(.12,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{
+    BackgroundColor3=Color3.fromRGB(15,52,79)
+   }):Play()
+   TweenService:Create(resultStroke,TweenInfo.new(.12,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{
+    Transparency=.12,
+    Color=Color3.fromRGB(0,180,255)
+   }):Play()
+  end
+ end)
+ resultButton.MouseLeave:Connect(function()
+  if resultButton.Parent then
+   TweenService:Create(resultButton,TweenInfo.new(.14,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{
+    BackgroundColor3=Color3.fromRGB(13,31,51)
+   }):Play()
+   TweenService:Create(resultStroke,TweenInfo.new(.14,Enum.EasingStyle.Quart,Enum.EasingDirection.Out),{
+    Transparency=.48,
+    Color=Color3.fromRGB(25,102,156)
+   }):Play()
+  end
+ end)
+
+ resultButton.Activated:Connect(function()
+  if not entry.Row or not entry.Row.Parent then return end
+
+  if entry.Kind=="TOGGLE" and type(entry.Toggle)=="function" then
+   entry.Toggle()
+  elseif entry.Kind=="ACTION" and type(entry.Action)=="function" then
+   pcall(entry.Action)
+  elseif entry.Kind=="CONTROL" then
+   if entry.Row:IsA("GuiButton") then
+    pcall(function() entry.Row:Activate() end)
+   else
+    local bestControl=nil
+    for _,descendant in ipairs(entry.Row:GetDescendants()) do
+     if descendant:IsA("GuiButton") and descendant.Visible then
+      local controlName=string.lower(tostring(descendant.Name or ""))
+      if controlName:find("togglehitbox",1,true) or controlName:find("togglebutton",1,true) or controlName=="toggle" or controlName=="switchbutton" then
+       bestControl=descendant
+       break
+      end
+     end
+    end
+    if bestControl then pcall(function() bestControl:Activate() end) end
+   end
+  end
+
+  task.defer(function()
+   if refreshSearchResults and searchInput and searchInput.Parent and searchInput.Text~="" then
+    refreshSearchResults()
+   end
+  end)
+ end)
+end
+
+refreshSearchResults=function()
+ if Config["Buscador de opciones"]~=true then
+  searchBar.Visible=false
+  searchResults.Visible=false
+  return
+ end
+ local rawQuery=trimSearchText(searchInput.Text)
+ local query=normalizeSearchText(rawQuery)
+ local queryCompact=compactSearchText(rawQuery)
+ if query=="" or queryCompact=="" then
+  searchResults.Visible=false
+  return
+ end
+
+ local entries={}
+ local knownRows={}
+ for _,entry in ipairs(searchEntries) do
+  if entry.Row and entry.Row.Parent and entry.Page and entry.Page.Parent then
+   entries[#entries+1]=entry
+   knownRows[entry.Row]=true
+  end
+ end
+
+ -- También detecta controles construidos manualmente dentro de cada página,
+ -- por ejemplo selectores que no usan createToggle/createButton.
+ for _,sectionName in ipairs(order) do
+  local page=sections[sectionName]
+  if page then
+   for _,object in ipairs(page:GetChildren()) do
+    if object:IsA("GuiObject") and not knownRows[object] and (object:IsA("Frame") or object:IsA("TextButton") or object:IsA("TextBox")) then
+     local displayName=""
+     local displayLabel=nil
+     if (object:IsA("TextButton") or object:IsA("TextBox")) and trimSearchText(object.Text)~="" then
+      displayName=trimSearchText(object.Text)
+     else
+      local bestY=math.huge
+      for _,descendant in ipairs(object:GetDescendants()) do
+       if descendant:IsA("TextLabel") and trimSearchText(descendant.Text)~="" and descendant.TextSize>=8 then
+        local labelY=descendant.AbsolutePosition.Y
+        if labelY<bestY then
+         bestY=labelY
+         displayLabel=descendant
+         displayName=trimSearchText(descendant.Text)
+        end
+       end
+      end
+     end
+     if displayName~="" then
+      local alias=object.Name
+      if alias=="Frame" or alias=="TextButton" or alias=="TextBox" then alias="" end
+      entries[#entries+1]={
+       Name=displayName,
+       Alias=alias,
+       Section=sectionName,
+       Page=page,
+       Row=object,
+       Label=displayLabel,
+       Kind="CONTROL",
+       Order=100000+#entries
+      }
+      knownRows[object]=true
+     end
+    end
+   end
+  end
+ end
+
+ local matches={}
+ for _,entry in ipairs(entries) do
+  local optionName=normalizeSearchText(getSearchEntryName(entry))
+  local alias=normalizeSearchText(entry.Alias or "")
+  local compactName=compactSearchText(optionName)
+  local compactAlias=compactSearchText(alias)
+  local score=nil
+
+  if string.sub(optionName,1,#query)==query then
+   score=1
+  elseif alias~="" and string.sub(alias,1,#query)==query then
+   score=2
+  elseif string.find(optionName,query,1,true) then
+   score=3
+  elseif alias~="" and string.find(alias,query,1,true) then
+   score=4
+  elseif queryCompact~="" and string.sub(compactName,1,#queryCompact)==queryCompact then
+   score=5
+  elseif queryCompact~="" and string.find(compactName,queryCompact,1,true) then
+   score=6
+  elseif queryCompact~="" and compactAlias~="" and string.find(compactAlias,queryCompact,1,true) then
+   score=7
+  end
+
+  if score then
+   entry.SearchScore=score
+   matches[#matches+1]=entry
+  end
+ end
+
+ table.sort(matches,function(a,b)
+  if a.SearchScore~=b.SearchScore then return a.SearchScore<b.SearchScore end
+  if (a.Order or 0)~=(b.Order or 0) then return (a.Order or 0)<(b.Order or 0) end
+  return getSearchEntryName(a)<getSearchEntryName(b)
+ end)
+
+ for _,child in ipairs(searchResultList:GetChildren()) do
+  if child:IsA("GuiObject") and child~=searchEmptyLabel then
+   child:Destroy()
+  end
+ end
+
+ local count=#matches
+ searchCountLabel.Text=count==1 and "1 COINCIDENCIA" or (tostring(count).." COINCIDENCIAS")
+ searchEmptyLabel.Visible=count==0
+ searchEmptyLabel.LayoutOrder=1
+ searchResultList.CanvasPosition=Vector2.new(0,0)
+ searchResults.Visible=true
+
+ for index,entry in ipairs(matches) do
+  addSearchResult(entry,index+1)
+ end
+end
+
+UI.registerSearchItem=function(name,page,row,sectionName,label,kind)
+ if not row or registeredSearchRows[row] then return end
+ searchItemSequence=searchItemSequence+1
+ registeredSearchRows[row]=true
+ local entry={
+  Name=tostring(name or ""),
+  Alias=(row.Name~="TextButton" and row.Name~="Frame") and row.Name or "",
+  Section=sectionName or (page and page.Name) or "GENERAL",
+  Page=page,
+  Row=row,
+  Label=label,
+  Kind=kind or "CONTROL",
+  ConfigKey=tostring(name or ""),
+  Order=searchItemSequence
+ }
+ table.insert(searchEntries,entry)
+ searchEntryByRow[row]=entry
+ if refreshSearchResults and searchInput and searchInput.Text~="" then
+  refreshSearchResults()
+ end
+end
+
+searchInput:GetPropertyChangedSignal("Text"):Connect(function()
+ searchClear.Visible=searchInput.Text~=""
+ if refreshSearchResults then refreshSearchResults() end
+end)
+searchClear.Activated:Connect(function()
+ searchInput.Text=""
+ pcall(function() searchInput:CaptureFocus() end)
+end)
+searchInput.Focused:Connect(function()
+ TweenService:Create(searchBarStroke,TweenInfo.new(.12,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{
+  Transparency=.02,
+  Thickness=1.7,
+  Color=Color3.fromRGB(55,210,255)
+ }):Play()
+end)
+searchInput.FocusLost:Connect(function()
+ TweenService:Create(searchBarStroke,TweenInfo.new(.16,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),{
+  Transparency=.18,
+  Thickness=1.25,
+  Color=Color3.fromRGB(0,155,240)
+ }):Play()
+end)
+
+UI.setSearchEnabled=function(enabled)
+ enabled=enabled==true
+ searchBar.Visible=enabled
+ if not enabled then
+  if searchInput.Text~="" then searchInput.Text="" end
+  searchResults.Visible=false
+ else
+  if searchInput.Text~="" then refreshSearchResults() end
  end
 end
 
@@ -1509,8 +1988,12 @@ local function playToggleNotificationSound()
 end
 
 function UI.createToggle(name,callback)
- local page=sections[classify(name)] or sections.GENERAL
- if name=="Reset" then page=sections.STEAL end
+ local sectionName=classify(name)
+ local page=sections[sectionName] or sections.GENERAL
+ if name=="Reset" then
+  page=sections.STEAL
+  sectionName="STEAL"
+ end
  local row=Instance.new("TextButton",page)
  row.Size=UDim2.new(1,0,0,30)
  row.BackgroundColor3=Color3.fromRGB(17,27,46)
@@ -1543,6 +2026,7 @@ function UI.createToggle(name,callback)
  label.TextSize=10
  label.TextXAlignment=Enum.TextXAlignment.Left
  label.Active=false
+ UI.registerSearchItem(name,page,row,sectionName,label,"TOGGLE")
 
  local stateBadge=Instance.new("TextLabel",row)
  stateBadge.Name="StateBadge"
@@ -1643,6 +2127,12 @@ function UI.createToggle(name,callback)
   end)
  end
 
+ local searchEntry=searchEntryByRow[row]
+ if searchEntry then
+  searchEntry.Toggle=toggle
+  searchEntry.GetState=function() return state end
+ end
+
  -- Área de clic/tap SOLO sobre el interruptor.
  -- Importante: NO debe cubrir toda la fila, porque un hitbox del 100%
  -- intercepta el gesto de arrastre y hace imposible desplazar el ScrollingFrame.
@@ -1694,12 +2184,16 @@ function UI.createToggle(name,callback)
  end
 end
 function UI.createButton(name,callback)
- local page=sections[classify(name)] or sections.GENERAL
+ local sectionName=classify(name)
+ local page=sections[sectionName] or sections.GENERAL
  local row=Instance.new("TextButton",page)
  row.Size=UDim2.new(1,0,0,30)
  row.BackgroundColor3=Color3.fromRGB(17,27,46)
  row.BorderSizePixel=0
  row.Text=name
+ UI.registerSearchItem(name,page,row,sectionName,nil,"ACTION")
+ local searchEntry=searchEntryByRow[row]
+ if searchEntry then searchEntry.Action=callback end
  row.TextColor3=Color3.fromRGB(245,248,255)
  row.Font=Enum.Font.GothamMedium
  row.TextSize=12
@@ -2128,6 +2622,17 @@ local UI = __TokitoBuildUI(gui, Config, saveConfig, UIS, TweenService, ICON)
 local createToggle = UI.createToggle
 local createButton = UI.createButton
 __TOKITO_ENV.__TokitoHubCleanup = UI.cleanup
+
+if Config["Buscador de opciones"] == nil then
+    Config["Buscador de opciones"] = true
+    saveConfig()
+end
+
+UI.setSearchEnabled(Config["Buscador de opciones"] == true)
+
+createToggle("Buscador de opciones", function(state)
+    UI.setSearchEnabled(state)
+end)
 
 -- ============================================================
 -- RESET TOGGLE / FLOATING BUTTON
