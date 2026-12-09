@@ -1384,40 +1384,28 @@ local function updatePlayerList()
 				btn
 			)
 
+			-- Botones un poco más altos para que el emoji no quede recortado.
 			ic.Size=UDim2.new(
 				0,
 				18,
 				0,
-				10
+				14
 			)
 
 			ic.Position=UDim2.new(
 				0,
 				34+(i-1)*20,
 				0,
-				23
+				20
 			)
 
 			ic.BackgroundTransparency=1
-			ic.Text=""
-
-			local emoji=Instance.new(
-				"TextLabel",
-				ic
-			)
-
-			emoji.Size=UDim2.new(
-				1,
-				0,
-				1,
-				0
-			)
-
-			emoji.BackgroundTransparency=1
-			emoji.Text=v.icon
-			emoji.TextSize=10
-			emoji.Font=Enum.Font.GothamBold
-			emoji.TextColor3=COLORS.text
+			ic.Text=v.icon
+			ic.TextSize=13
+			ic.Font=Enum.Font.SourceSans
+			ic.TextColor3=COLORS.text
+			ic.TextXAlignment=Enum.TextXAlignment.Center
+			ic.TextYAlignment=Enum.TextYAlignment.Center
 
 			ic.MouseButton1Click:Connect(function()
 				if v.cmds then
