@@ -28,7 +28,7 @@ local REVERSE_FILE = "Internal_AP_System_reverse.txt"
 --------------------------------------------------
 
 local function getDefaultPosition()
-	return UDim2.new(0.5, -100, 0.5, -14)
+	return UDim2.new(0.5, -117, 0.5, -14)
 end
 
 --------------------------------------------------
@@ -671,7 +671,7 @@ local main=Instance.new(
 	sg
 )
 
-main.Size=UDim2.new(0,200,0,28)
+main.Size=UDim2.new(0,235,0,28)
 main.Position=loadPosition()
 main.BackgroundColor3=COLORS.bg
 main.BorderSizePixel=0
@@ -763,7 +763,7 @@ local title=Instance.new(
 	header
 )
 
-title.Size=UDim2.new(1,-20,1,0)
+title.Size=UDim2.new(1,-75,1,0)
 title.Position=UDim2.new(0,8,0,0)
 title.BackgroundTransparency=1
 title.Text="AP Spammer"
@@ -982,7 +982,7 @@ UIList.Padding=UDim.new(0,2)
 
 local minimized=true
 local SHOW=3
-local HEIGHT=46
+local HEIGHT=64
 
 local dragging=false
 local dragInput=nil
@@ -1127,7 +1127,7 @@ local function toggle()
 
 		main.Size=UDim2.new(
 			0,
-			200,
+			235,
 			0,
 			28
 		)
@@ -1148,7 +1148,7 @@ local function toggle()
 
 		main.Size=UDim2.new(
 			0,
-			200,
+			235,
 			0,
 			28+OPTION_H+h
 		)
@@ -1248,16 +1248,16 @@ local function updatePlayerList()
 
 		avatar.Size=UDim2.new(
 			0,
-			36,
+			40,
 			0,
-			36
+			40
 		)
 
 		avatar.Position=UDim2.new(
 			0,
 			5,
 			0.5,
-			-18
+			-20
 		)
 
 		avatar.BackgroundColor3=COLORS.bg3
@@ -1300,16 +1300,16 @@ local function updatePlayerList()
 
 		name.Size=UDim2.new(
 			1,
-			-55,
+			-60,
 			0,
-			16
+			15
 		)
 
 		name.Position=UDim2.new(
 			0,
-			49,
+			52,
 			0,
-			7
+			4
 		)
 
 		name.BackgroundTransparency=1
@@ -1330,16 +1330,16 @@ local function updatePlayerList()
 
 		sub.Size=UDim2.new(
 			1,
-			-55,
+			-60,
 			0,
 			12
 		)
 
 		sub.Position=UDim2.new(
 			0,
-			49,
+			52,
 			0,
-			25
+			19
 		)
 
 		sub.BackgroundTransparency=1
@@ -1348,6 +1348,64 @@ local function updatePlayerList()
 		sub.TextSize=9
 		sub.Font=Enum.Font.GothamBold
 		sub.TextXAlignment=Enum.TextXAlignment.Left
+
+        ------------------------------------------------
+        -- COMMAND BUTTONS
+        ------------------------------------------------
+
+        local icons={
+            {icon="🚀",cmd="rocket"},
+            {icon="🏃",cmd="ragdoll"},
+            {icon="🔒",cmd="jail"},
+            {icon="🎈",cmd="balloon"},
+            {icon="😈",cmds={"tiny","inverse","rocket"}}
+        }
+
+        for i,v in ipairs(icons) do
+            local ic=Instance.new("TextButton")
+            ic.Name = v.cmd or "DemonCombo"
+            ic.Size=UDim2.new(0,27,0,22)
+            ic.Position=UDim2.new(0,52+(i-1)*30,0,39)
+            ic.BackgroundColor3=COLORS.bg3
+            ic.BorderSizePixel=0
+            ic.AutoButtonColor=false
+            ic.Text=v.icon
+            ic.TextColor3=COLORS.text
+            ic.TextSize=15
+            ic.Font=Enum.Font.GothamBold
+            ic.Parent=btn
+
+            Instance.new("UICorner",ic).CornerRadius=UDim.new(0,5)
+
+            local iconStroke=Instance.new("UIStroke",ic)
+            iconStroke.Color=COLORS.accent
+            iconStroke.Thickness=1
+            iconStroke.Transparency=0.45
+
+            ic.MouseButton1Click:Connect(function()
+                if not p.Parent then
+                    return
+                end
+
+                if v.cmds then
+                    task.spawn(function()
+                        for _,cmd in ipairs(v.cmds) do
+                            runSingleCmd(p,cmd)
+                            task.wait(0.2)
+                        end
+                    end)
+                else
+                    runSingleCmd(p,v.cmd)
+                end
+
+                ic.BackgroundColor3=COLORS.accent
+                task.delay(0.25,function()
+                    if ic and ic.Parent then
+                        ic.BackgroundColor3=COLORS.bg3
+                    end
+                end)
+            end)
+        end
 
 	end
 
@@ -1373,7 +1431,7 @@ local function updatePlayerList()
 
 		main.Size=UDim2.new(
 			0,
-			200,
+			235,
 			0,
 			28+OPTION_H+h
 		)
