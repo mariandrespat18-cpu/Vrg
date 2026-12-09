@@ -28,7 +28,7 @@ local REVERSE_FILE = "Internal_AP_System_reverse.txt"
 --------------------------------------------------
 
 local function getDefaultPosition()
-	return UDim2.new(0.5, -117, 0.5, -14)
+	return UDim2.new(0.5, -132, 0.5, -14)
 end
 
 --------------------------------------------------
@@ -671,7 +671,7 @@ local main=Instance.new(
 	sg
 )
 
-main.Size=UDim2.new(0,235,0,28)
+main.Size=UDim2.new(0,265,0,28)
 main.Position=loadPosition()
 main.BackgroundColor3=COLORS.bg
 main.BorderSizePixel=0
@@ -982,7 +982,7 @@ UIList.Padding=UDim.new(0,2)
 
 local minimized=true
 local SHOW=3
-local HEIGHT=64
+local HEIGHT=72
 
 local dragging=false
 local dragInput=nil
@@ -1127,7 +1127,7 @@ local function toggle()
 
 		main.Size=UDim2.new(
 			0,
-			235,
+			265,
 			0,
 			28
 		)
@@ -1148,7 +1148,7 @@ local function toggle()
 
 		main.Size=UDim2.new(
 			0,
-			235,
+			265,
 			0,
 			28+OPTION_H+h
 		)
@@ -1354,25 +1354,30 @@ local function updatePlayerList()
         ------------------------------------------------
 
         local icons={
-            {icon="🚀",cmd="rocket"},
-            {icon="🏃",cmd="ragdoll"},
-            {icon="🔒",cmd="jail"},
-            {icon="🎈",cmd="balloon"},
-            {icon="😈",cmds={"tiny","inverse","rocket"}}
+            {icon="🚀",short="RKT",cmd="rocket"},
+            {icon="🏃",short="RAG",cmd="ragdoll"},
+            {icon="🔒",short="JAIL",cmd="jail"},
+            {icon="🎈",short="BAL",cmd="balloon"},
+            {icon="😈",short="TIR",cmds={"tiny","inverse","rocket"}}
         }
 
         for i,v in ipairs(icons) do
             local ic=Instance.new("TextButton")
             ic.Name = v.cmd or "DemonCombo"
-            ic.Size=UDim2.new(0,27,0,22)
-            ic.Position=UDim2.new(0,52+(i-1)*30,0,39)
+            ic.Size=UDim2.new(0,38,0,28)
+            ic.Position=UDim2.new(0,52+(i-1)*40,0,40)
             ic.BackgroundColor3=COLORS.bg3
             ic.BorderSizePixel=0
             ic.AutoButtonColor=false
-            ic.Text=v.icon
+            -- The short label remains visible even if the device font
+            -- cannot render the emoji glyph.
+            ic.Text=v.icon.."\n"..v.short
             ic.TextColor3=COLORS.text
-            ic.TextSize=15
+            ic.TextSize=10
+            ic.TextWrapped=false
+            ic.TextYAlignment=Enum.TextYAlignment.Center
             ic.Font=Enum.Font.GothamBold
+            ic.ZIndex=5
             ic.Parent=btn
 
             Instance.new("UICorner",ic).CornerRadius=UDim.new(0,5)
@@ -1380,7 +1385,7 @@ local function updatePlayerList()
             local iconStroke=Instance.new("UIStroke",ic)
             iconStroke.Color=COLORS.accent
             iconStroke.Thickness=1
-            iconStroke.Transparency=0.45
+            iconStroke.Transparency=0.35
 
             ic.MouseButton1Click:Connect(function()
                 if not p.Parent then
@@ -1406,7 +1411,6 @@ local function updatePlayerList()
                 end)
             end)
         end
-
 	end
 
 	playerList.CanvasSize=UDim2.new(
@@ -1431,7 +1435,7 @@ local function updatePlayerList()
 
 		main.Size=UDim2.new(
 			0,
-			235,
+			265,
 			0,
 			28+OPTION_H+h
 		)
