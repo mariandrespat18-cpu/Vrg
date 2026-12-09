@@ -28,7 +28,7 @@ local REVERSE_FILE = "Internal_AP_System_reverse.txt"
 --------------------------------------------------
 
 local function getDefaultPosition()
-	return UDim2.new(0.5, -75, 0.5, -14)
+	return UDim2.new(0.5, -100, 0.5, -14)
 end
 
 --------------------------------------------------
@@ -671,7 +671,7 @@ local main=Instance.new(
 	sg
 )
 
-main.Size=UDim2.new(0,150,0,28)
+main.Size=UDim2.new(0,200,0,28)
 main.Position=loadPosition()
 main.BackgroundColor3=COLORS.bg
 main.BorderSizePixel=0
@@ -982,7 +982,7 @@ UIList.Padding=UDim.new(0,2)
 
 local minimized=true
 local SHOW=3
-local HEIGHT=36
+local HEIGHT=46
 
 local dragging=false
 local dragInput=nil
@@ -1127,7 +1127,7 @@ local function toggle()
 
 		main.Size=UDim2.new(
 			0,
-			150,
+			200,
 			0,
 			28
 		)
@@ -1148,7 +1148,7 @@ local function toggle()
 
 		main.Size=UDim2.new(
 			0,
-			150,
+			200,
 			0,
 			28+OPTION_H+h
 		)
@@ -1171,39 +1171,12 @@ ownerBtn.MouseButton1Click:Connect(
 )
 
 --------------------------------------------------
--- ICONS
---------------------------------------------------
-
-local icons={
-	{icon="🚀",cmd="rocket"},
-	{icon="🏃",cmd="ragdoll"},
-	{icon="🔒",cmd="jail"},
-	{icon="🎈",cmd="balloon"},
-	{icon="😈",cmds={"tiny","inverse","rocket"}}
-}
-
---------------------------------------------------
--- FLASH
---------------------------------------------------
-
-local function flash(ic)
-	ic.BackgroundTransparency=0
-	ic.BackgroundColor3=COLORS.accent
-
-	task.delay(2,function()
-		if ic and ic.Parent then
-			ic.BackgroundTransparency=1
-		end
-	end)
-end
-
---------------------------------------------------
 -- UPDATE PLAYER LIST
 --------------------------------------------------
 
 local function updatePlayerList()
 	for _,v in pairs(playerList:GetChildren()) do
-		if v:IsA("TextButton") then
+		if v:IsA("Frame") then
 			v:Destroy()
 		end
 	end
@@ -1236,7 +1209,7 @@ local function updatePlayerList()
 			getStealingInfo(p)
 
 		local btn=Instance.new(
-			"TextButton",
+			"Frame",
 			playerList
 		)
 
@@ -1244,13 +1217,11 @@ local function updatePlayerList()
 			1,
 			-8,
 			0,
-			34
+			HEIGHT
 		)
 
 		btn.BackgroundColor3=COLORS.bg2
 		btn.BorderSizePixel=0
-		btn.Text=""
-		btn.AutoButtonColor=false
 
 		Instance.new(
 			"UICorner",
@@ -1266,39 +1237,43 @@ local function updatePlayerList()
 		btnStroke.Thickness=1
 		btnStroke.Transparency=0.45
 
-		btn.MouseButton1Click:Connect(function()
-			spamPlayer(p)
-		end)
-
 		------------------------------------------------
 		-- AVATAR
 		------------------------------------------------
 
 		local avatar=Instance.new(
-			"ImageLabel",
+			"ImageButton",
 			btn
 		)
 
 		avatar.Size=UDim2.new(
 			0,
-			24,
+			36,
 			0,
-			24
+			36
 		)
 
 		avatar.Position=UDim2.new(
 			0,
 			5,
 			0.5,
-			-12
+			-18
 		)
 
 		avatar.BackgroundColor3=COLORS.bg3
+		avatar.AutoButtonColor=false
+		avatar.BorderSizePixel=0
 
 		avatar.Image=
 			"rbxthumb://type=AvatarHeadShot&id="
 			..p.UserId..
-			"&w=48&h=48"
+			"&w=100&h=100"
+
+		avatar.MouseButton1Click:Connect(function()
+			if p.Parent == Players then
+				spamPlayer(p)
+			end
+		end)
 
 		Instance.new(
 			"UICorner",
@@ -1325,22 +1300,22 @@ local function updatePlayerList()
 
 		name.Size=UDim2.new(
 			1,
-			-65,
+			-55,
 			0,
-			12
+			16
 		)
 
 		name.Position=UDim2.new(
 			0,
-			34,
+			49,
 			0,
-			2
+			7
 		)
 
 		name.BackgroundTransparency=1
 		name.Text=p.DisplayName
 		name.TextColor3=COLORS.text
-		name.TextSize=11
+		name.TextSize=12
 		name.Font=Enum.Font.GothamBold
 		name.TextXAlignment=Enum.TextXAlignment.Left
 
@@ -1355,16 +1330,16 @@ local function updatePlayerList()
 
 		sub.Size=UDim2.new(
 			1,
-			-65,
+			-55,
 			0,
-			10
+			12
 		)
 
 		sub.Position=UDim2.new(
 			0,
-			34,
+			49,
 			0,
-			13
+			25
 		)
 
 		sub.BackgroundTransparency=1
@@ -1374,61 +1349,13 @@ local function updatePlayerList()
 		sub.Font=Enum.Font.GothamBold
 		sub.TextXAlignment=Enum.TextXAlignment.Left
 
-		------------------------------------------------
-		-- ICONS
-		------------------------------------------------
-
-		for i,v in ipairs(icons) do
-			local ic=Instance.new(
-				"TextButton",
-				btn
-			)
-
-			-- Botones un poco más altos para que el emoji no quede recortado.
-			ic.Size=UDim2.new(
-				0,
-				18,
-				0,
-				14
-			)
-
-			ic.Position=UDim2.new(
-				0,
-				34+(i-1)*20,
-				0,
-				20
-			)
-
-			ic.BackgroundTransparency=1
-			ic.Text=v.icon
-			ic.TextSize=13
-			ic.Font=Enum.Font.SourceSans
-			ic.TextColor3=COLORS.text
-			ic.TextXAlignment=Enum.TextXAlignment.Center
-			ic.TextYAlignment=Enum.TextYAlignment.Center
-
-			ic.MouseButton1Click:Connect(function()
-				if v.cmds then
-					task.spawn(function()
-						for _,cmd in ipairs(v.cmds) do
-							runSingleCmd(p,cmd)
-							task.wait(0.2)
-						end
-					end)
-				else
-					runSingleCmd(p,v.cmd)
-				end
-
-				flash(ic)
-			end)
-		end
 	end
 
 	playerList.CanvasSize=UDim2.new(
 		0,
 		0,
 		0,
-		#list*HEIGHT
+		#list*(HEIGHT+2)
 	)
 
 	if not minimized then
@@ -1446,7 +1373,7 @@ local function updatePlayerList()
 
 		main.Size=UDim2.new(
 			0,
-			150,
+			200,
 			0,
 			28+OPTION_H+h
 		)
