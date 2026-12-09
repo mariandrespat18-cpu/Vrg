@@ -391,8 +391,7 @@ local function reverseIncomingCommand(text)
 
 	local debounceKey=
 		tostring(targetPlayer.UserId)
-		..":"
-		..commandName
+		..":"..commandName
 
 	if reverseDebounce[debounceKey] then
 		return
@@ -1164,7 +1163,6 @@ header.MouseButton1Click:Connect(function()
 	if dragMoved then
 		return
 	end
-
 	toggle()
 end)
 
@@ -1180,7 +1178,8 @@ local icons={
 	{icon="🚀",cmd="rocket"},
 	{icon="🏃",cmd="ragdoll"},
 	{icon="🔒",cmd="jail"},
-	{icon="🎈",cmd="balloon"}
+	{icon="🎈",cmd="balloon"},
+	{icon="😈",cmds={"tiny","inverse","rocket"}}
 }
 
 --------------------------------------------------
@@ -1421,10 +1420,16 @@ local function updatePlayerList()
 			emoji.TextColor3=COLORS.text
 
 			ic.MouseButton1Click:Connect(function()
-				runSingleCmd(
-					p,
-					v.cmd
-				)
+				if v.cmds then
+					task.spawn(function()
+						for _,cmd in ipairs(v.cmds) do
+							runSingleCmd(p,cmd)
+							task.wait(0.2)
+						end
+					end)
+				else
+					runSingleCmd(p,v.cmd)
+				end
 
 				flash(ic)
 			end)
