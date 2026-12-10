@@ -1,9 +1,11 @@
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local LocalPlayer = Players.LocalPlayer
+local TARGET_NAME = "tokito_2025muichiro"
 
 --==================================================
 -- CLEAN OLD GUI
@@ -33,8 +35,6 @@ main.BackgroundColor3 = Color3.fromRGB(15, 17, 26)
 main.BorderSizePixel = 0
 main.ClipsDescendants = true
 main.Active = true
-main.Selectable = false
-main.AnchorPoint = Vector2.new(0, 0)
 
 Instance.new("UICorner", main).CornerRadius = UDim.new(0, 14)
 
@@ -59,7 +59,6 @@ task.spawn(function()
 			TweenInfo.new(3, Enum.EasingStyle.Linear),
 			{Rotation = 360}
 		)
-
 		tween:Play()
 		tween.Completed:Wait()
 		grad.Rotation = 0
@@ -75,7 +74,6 @@ top.Parent = main
 top.Size = UDim2.new(1, 0, 0, 34)
 top.BackgroundTransparency = 1
 top.Active = true
-top.Selectable = false
 
 local title = Instance.new("TextLabel")
 title.Parent = top
@@ -316,7 +314,6 @@ local startPos
 top.InputBegan:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1
 		or input.UserInputType == Enum.UserInputType.Touch then
-
 		dragging = true
 		dragStart = UserInputService:GetMouseLocation()
 		startPos = main.Position
@@ -326,18 +323,15 @@ end)
 top.InputEnded:Connect(function(input)
 	if input.UserInputType == Enum.UserInputType.MouseButton1
 		or input.UserInputType == Enum.UserInputType.Touch then
-
 		dragging = false
 	end
 end)
 
 UserInputService.InputChanged:Connect(function(input)
-	if dragging
-		and (
-			input.UserInputType == Enum.UserInputType.MouseMovement
-			or input.UserInputType == Enum.UserInputType.Touch
-		) then
-
+	if dragging and (
+		input.UserInputType == Enum.UserInputType.MouseMovement
+		or input.UserInputType == Enum.UserInputType.Touch
+	) then
 		local mousePos = UserInputService:GetMouseLocation()
 		local delta = mousePos - dragStart
 
@@ -356,7 +350,6 @@ end)
 
 local minimized = false
 local listOpen = false
-
 local selectedPlayer = nil
 
 local infTpEnabled = false
@@ -403,6 +396,30 @@ end
 
 local function getLocalRoot()
 	return getRoot(getLocalCharacter())
+end
+
+local function findPlayerByName(name)
+	name = string.lower(name)
+
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if string.lower(plr.Name) == name then
+			return plr
+		end
+	end
+
+	return nil
+end
+
+local function selectTarget()
+	local target = findPlayerByName(TARGET_NAME)
+
+	if target and target ~= LocalPlayer then
+		selectedPlayer = target
+		selectedLabel.Text = "Seleccionado: " .. target.Name
+		return true
+	end
+
+	return false
 end
 
 local function applySpeed()
@@ -463,16 +480,14 @@ local function refresh()
 
 	for _, plr in ipairs(Players:GetPlayers()) do
 		if plr ~= LocalPlayer then
-
 			local b = Instance.new("TextButton")
 			b.Parent = list
 			b.Size = UDim2.new(1, -2, 0, 30)
 
-			if selectedPlayer == plr then
-				b.BackgroundColor3 = Color3.fromRGB(60, 80, 120)
-			else
-				b.BackgroundColor3 = Color3.fromRGB(24, 28, 40)
-			end
+			b.BackgroundColor3 =
+				selectedPlayer == plr
+				and Color3.fromRGB(60, 80, 120)
+				or Color3.fromRGB(24, 28, 40)
 
 			b.Text = plr.Name
 			b.Font = Enum.Font.GothamSemibold
@@ -498,11 +513,11 @@ local function refresh()
 	task.wait()
 
 	list.CanvasSize = UDim2.new(
-		0,
-		0,
-		0,
+		0, 0, 0,
 		layout.AbsoluteContentSize.Y + 4
 	)
+
+	selectTarget()
 end
 
 --==================================================
@@ -510,14 +525,12 @@ end
 --==================================================
 
 local function stopFling()
-
 	flinging = false
 
 	if flingDied then
 		pcall(function()
 			flingDied:Disconnect()
 		end)
-
 		flingDied = nil
 	end
 
@@ -527,17 +540,11 @@ local function stopFling()
 	local root = getRoot(speakerChar)
 
 	if speakerChar and root then
-
 		for _, v in ipairs(speakerChar:GetDescendants()) do
-
 			if v:IsA("BasePart") then
-
-				v.CustomPhysicalProperties =
-					PhysicalProperties.new(0.7, 0.3, 0.5)
-
+				v.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0.3, 0.5)
 				v.Massless = false
 				v.Velocity = Vector3.zero
-
 			elseif v:IsA("BodyAngularVelocity") then
 				v:Destroy()
 			end
@@ -552,7 +559,6 @@ local function stopFling()
 end
 
 local function startFling()
-
 	if flinging then
 		return
 	end
@@ -568,28 +574,21 @@ local function startFling()
 	setLocalNoclip(true)
 
 	for _, child in ipairs(speakerChar:GetDescendants()) do
-
 		if child:IsA("BasePart") then
-			child.CustomPhysicalProperties =
-				PhysicalProperties.new(100, 0.3, 0.5)
+			child.CustomPhysicalProperties = PhysicalProperties.new(100, 0.3, 0.5)
 		end
 	end
 
 	task.wait(0.1)
 
 	local bambam = Instance.new("BodyAngularVelocity")
-
-	bambam.Name = tostring(
-		math.random(100000, 999999999)
-	)
-
+	bambam.Name = tostring(math.random(100000, 999999999))
 	bambam.Parent = root
 	bambam.AngularVelocity = Vector3.new(0, 99999, 0)
 	bambam.MaxTorque = Vector3.new(0, math.huge, 0)
 	bambam.P = math.huge
 
 	for _, v in ipairs(speakerChar:GetChildren()) do
-
 		if v:IsA("BasePart") then
 			v.Massless = true
 			v.Velocity = Vector3.zero
@@ -599,30 +598,22 @@ local function startFling()
 	flinging = true
 	flingButton.Text = "FLING: ON"
 
-	flingDied = humanoid.Died:Connect(function()
-		stopFling()
-	end)
+	flingDied = humanoid.Died:Connect(stopFling)
 
 	task.spawn(function()
-
 		while flinging do
-
 			if not bambam.Parent then
 				break
 			end
 
-			bambam.AngularVelocity =
-				Vector3.new(0, 99999, 0)
-
+			bambam.AngularVelocity = Vector3.new(0, 99999, 0)
 			task.wait(0.2)
 
 			if not flinging then
 				break
 			end
 
-			bambam.AngularVelocity =
-				Vector3.new(0, 0, 0)
-
+			bambam.AngularVelocity = Vector3.zero
 			task.wait(0.1)
 		end
 
@@ -639,14 +630,12 @@ end
 --==================================================
 
 local function stopWalkFling()
-
 	walkflinging = false
 
 	if walkFlingDied then
 		pcall(function()
 			walkFlingDied:Disconnect()
 		end)
-
 		walkFlingDied = nil
 	end
 
@@ -658,7 +647,6 @@ local function stopWalkFling()
 end
 
 local function startWalkFling()
-
 	if walkflinging then
 		return
 	end
@@ -675,14 +663,10 @@ local function startWalkFling()
 	walkflinging = true
 	walkFlingButton.Text = "WALKFLING: ON"
 
-	walkFlingDied = humanoid.Died:Connect(function()
-		stopWalkFling()
-	end)
+	walkFlingDied = humanoid.Died:Connect(stopWalkFling)
 
 	task.spawn(function()
-
 		repeat
-
 			RunService.Heartbeat:Wait()
 
 			if not walkflinging then
@@ -692,57 +676,36 @@ local function startWalkFling()
 			local character = getLocalCharacter()
 			local root = getRoot(character)
 
-			local vel
-			local movel = 0.1
-
 			while not (
-				character
-				and character.Parent
-				and root
-				and root.Parent
+				character and character.Parent
+				and root and root.Parent
 			) do
-
 				if not walkflinging then
 					return
 				end
 
 				RunService.Heartbeat:Wait()
-
 				character = getLocalCharacter()
 				root = getRoot(character)
 			end
 
-			vel = root.Velocity
+			local vel = root.Velocity
+			local movel = 0.1
 
-			root.Velocity =
-				vel * 10000 +
-				Vector3.new(0, 10000, 0)
-
+			root.Velocity = vel * 10000 + Vector3.new(0, 10000, 0)
 			RunService.RenderStepped:Wait()
 
-			if character
-				and character.Parent
-				and root
-				and root.Parent then
-
+			if character and character.Parent and root and root.Parent then
 				root.Velocity = vel
 			end
 
 			RunService.Stepped:Wait()
 
-			if character
-				and character.Parent
-				and root
-				and root.Parent then
-
-				root.Velocity =
-					vel +
-					Vector3.new(0, movel, 0)
-
+			if character and character.Parent and root and root.Parent then
+				root.Velocity = vel + Vector3.new(0, movel, 0)
 				movel = movel * -1
 			end
-
-		until walkflinging == false
+		until not walkflinging
 	end)
 end
 
@@ -751,7 +714,6 @@ end
 --==================================================
 
 local function stopAntiFling()
-
 	if antifling then
 		antifling:Disconnect()
 		antifling = nil
@@ -761,23 +723,14 @@ local function stopAntiFling()
 end
 
 local function startAntiFling()
-
 	if antifling then
 		antifling:Disconnect()
-		antifling = nil
 	end
 
 	antifling = RunService.Stepped:Connect(function()
-
 		for _, player in pairs(Players:GetPlayers()) do
-
-			if player ~= LocalPlayer
-				and player.Character then
-
-				for _, v in pairs(
-					player.Character:GetDescendants()
-				) do
-
+			if player ~= LocalPlayer and player.Character then
+				for _, v in pairs(player.Character:GetDescendants()) do
 					if v:IsA("BasePart") then
 						v.CanCollide = false
 					end
@@ -790,7 +743,7 @@ local function startAntiFling()
 end
 
 --==================================================
--- MOBILE FLY - INFINITE YIELD
+-- MOBILE FLY
 --==================================================
 
 local function removeFlyObjects()
@@ -919,17 +872,11 @@ local function startFly()
 		local direction = flyControlModule:GetMoveVector()
 
 		if direction.X ~= 0 then
-			flyVelocity.Velocity =
-				flyVelocity.Velocity
-				+ camera.CFrame.RightVector
-				* (direction.X * (flySpeed * 50))
+			flyVelocity.Velocity += camera.CFrame.RightVector * (direction.X * (flySpeed * 50))
 		end
 
 		if direction.Z ~= 0 then
-			flyVelocity.Velocity =
-				flyVelocity.Velocity
-				- camera.CFrame.LookVector
-				* (direction.Z * (flySpeed * 50))
+			flyVelocity.Velocity -= camera.CFrame.LookVector * (direction.Z * (flySpeed * 50))
 		end
 	end)
 end
@@ -947,16 +894,8 @@ end)
 --==================================================
 
 local function updateSize()
-
 	if minimized then
-
-		main:TweenSize(
-			UDim2.new(0, 255, 0, 34),
-			Enum.EasingDirection.Out,
-			Enum.EasingStyle.Quad,
-			0.18,
-			true
-		)
+		main:TweenSize(UDim2.new(0, 255, 0, 34), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.18, true)
 
 		selectedLabel.Visible = false
 		tpButton.Visible = false
@@ -970,21 +909,12 @@ local function updateSize()
 		holdJumpButton.Visible = false
 		infiniteJumpButton.Visible = false
 		flyButton.Visible = false
-
 		list.Visible = false
 		toggleList.Visible = false
-
 		minimize.Text = "+"
 
 	elseif listOpen then
-
-		main:TweenSize(
-			UDim2.new(0, 255, 0, 434),
-			Enum.EasingDirection.Out,
-			Enum.EasingStyle.Quad,
-			0.18,
-			true
-		)
+		main:TweenSize(UDim2.new(0, 255, 0, 434), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.18, true)
 
 		selectedLabel.Visible = true
 		tpButton.Visible = true
@@ -1001,27 +931,13 @@ local function updateSize()
 
 		list.Visible = true
 		list.Position = UDim2.new(0, 10, 0, 254)
-
-		list:TweenSize(
-			UDim2.new(1, -20, 0, 165),
-			Enum.EasingDirection.Out,
-			Enum.EasingStyle.Quad,
-			0.18,
-			true
-		)
+		list:TweenSize(UDim2.new(1, -20, 0, 165), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.18, true)
 
 		toggleList.Visible = true
 		minimize.Text = "-"
 
 	else
-
-		main:TweenSize(
-			UDim2.new(0, 255, 0, 250),
-			Enum.EasingDirection.Out,
-			Enum.EasingStyle.Quad,
-			0.18,
-			true
-		)
+		main:TweenSize(UDim2.new(0, 255, 0, 250), Enum.EasingDirection.Out, Enum.EasingStyle.Quad, 0.18, true)
 
 		selectedLabel.Visible = true
 		tpButton.Visible = true
@@ -1035,10 +951,8 @@ local function updateSize()
 		holdJumpButton.Visible = true
 		infiniteJumpButton.Visible = true
 		flyButton.Visible = true
-
 		list.Visible = false
 		toggleList.Visible = true
-
 		minimize.Text = "-"
 	end
 end
@@ -1048,7 +962,6 @@ end
 --==================================================
 
 minimize.MouseButton1Click:Connect(function()
-
 	minimized = not minimized
 
 	if minimized then
@@ -1059,7 +972,6 @@ minimize.MouseButton1Click:Connect(function()
 end)
 
 toggleList.MouseButton1Click:Connect(function()
-
 	if minimized then
 		return
 	end
@@ -1078,20 +990,23 @@ end)
 --==================================================
 
 tpButton.MouseButton1Click:Connect(function()
+	if not selectedPlayer then
+		selectTarget()
+	end
 
-	if selectedPlayer then
+	if selectedPlayer and selectedPlayer ~= LocalPlayer then
 		tpTo(selectedPlayer)
 	end
 end)
 
 infButton.MouseButton1Click:Connect(function()
+	if not selectedPlayer then
+		selectTarget()
+	end
 
 	infTpEnabled = not infTpEnabled
 
-	infButton.Text =
-		infTpEnabled
-		and "TP INFINITO: ON"
-		or "TP INFINITO: OFF"
+	infButton.Text = infTpEnabled and "TP INFINITO: ON" or "TP INFINITO: OFF"
 end)
 
 --==================================================
@@ -1099,14 +1014,9 @@ end)
 --==================================================
 
 noclipButton.MouseButton1Click:Connect(function()
-
 	noclipEnabled = not noclipEnabled
 
-	noclipButton.Text =
-		noclipEnabled
-		and "NOCLIP: ON"
-		or "NOCLIP: OFF"
-
+	noclipButton.Text = noclipEnabled and "NOCLIP: ON" or "NOCLIP: OFF"
 	setLocalNoclip(noclipEnabled)
 end)
 
@@ -1115,13 +1025,8 @@ end)
 --==================================================
 
 holdJumpButton.MouseButton1Click:Connect(function()
-
 	holdJumpEnabled = not holdJumpEnabled
-
-	holdJumpButton.Text =
-		holdJumpEnabled
-		and "HOLD JUMP: ON"
-		or "HOLD JUMP: OFF"
+	holdJumpButton.Text = holdJumpEnabled and "HOLD JUMP: ON" or "HOLD JUMP: OFF"
 end)
 
 --==================================================
@@ -1129,17 +1034,11 @@ end)
 --==================================================
 
 infiniteJumpButton.MouseButton1Click:Connect(function()
-
 	infiniteJumpEnabled = not infiniteJumpEnabled
-
-	infiniteJumpButton.Text =
-		infiniteJumpEnabled
-		and "INFINITE JUMP: ON"
-		or "INFINITE JUMP: OFF"
+	infiniteJumpButton.Text = infiniteJumpEnabled and "INFINITE JUMP: ON" or "INFINITE JUMP: OFF"
 end)
 
 UserInputService.JumpRequest:Connect(function()
-
 	if not infiniteJumpEnabled then
 		return
 	end
@@ -1150,12 +1049,7 @@ UserInputService.JumpRequest:Connect(function()
 
 	if root and humanoid then
 		local velocity = root.Velocity
-
-		root.Velocity = Vector3.new(
-			velocity.X,
-			55,
-			velocity.Z
-		)
+		root.Velocity = Vector3.new(velocity.X, 55, velocity.Z)
 	end
 end)
 
@@ -1164,7 +1058,6 @@ end)
 --==================================================
 
 flingButton.MouseButton1Click:Connect(function()
-
 	if flinging then
 		stopFling()
 	else
@@ -1177,7 +1070,6 @@ end)
 --==================================================
 
 walkFlingButton.MouseButton1Click:Connect(function()
-
 	if walkflinging then
 		stopWalkFling()
 	else
@@ -1190,7 +1082,6 @@ end)
 --==================================================
 
 antiFlingButton.MouseButton1Click:Connect(function()
-
 	if antifling then
 		stopAntiFling()
 	else
@@ -1203,7 +1094,6 @@ end)
 --==================================================
 
 local function setSpeedFromBox()
-
 	local value = tonumber(speedBox.Text)
 
 	if value then
@@ -1215,7 +1105,6 @@ end
 speedApply.MouseButton1Click:Connect(setSpeedFromBox)
 
 speedBox.FocusLost:Connect(function(enterPressed)
-
 	if enterPressed then
 		setSpeedFromBox()
 	end
@@ -1225,7 +1114,11 @@ end)
 -- PLAYER EVENTS
 --==================================================
 
-Players.PlayerAdded:Connect(function()
+Players.PlayerAdded:Connect(function(plr)
+	if plr.Name:lower() == TARGET_NAME:lower() then
+		selectedPlayer = plr
+		selectedLabel.Text = "Seleccionado: " .. plr.Name
+	end
 
 	if listOpen then
 		refresh()
@@ -1233,7 +1126,6 @@ Players.PlayerAdded:Connect(function()
 end)
 
 Players.PlayerRemoving:Connect(function(plr)
-
 	if selectedPlayer == plr then
 		selectedPlayer = nil
 		selectedLabel.Text = "Seleccionado: Ninguno"
@@ -1249,7 +1141,6 @@ end)
 --==================================================
 
 LocalPlayer.CharacterAdded:Connect(function(character)
-
 	task.wait(0.35)
 
 	applySpeed()
@@ -1274,19 +1165,18 @@ end)
 --==================================================
 
 RunService.Heartbeat:Connect(function()
+	if infTpEnabled then
+		if not selectedPlayer or selectedPlayer.Parent ~= Players then
+			selectTarget()
+		end
 
-	if infTpEnabled and selectedPlayer then
+		if selectedPlayer and selectedPlayer ~= LocalPlayer then
+			local myRoot = getLocalRoot()
+			local targetRoot = getRoot(getCharacter(selectedPlayer))
 
-		local myRoot = getLocalRoot()
-		local targetRoot = getRoot(
-			getCharacter(selectedPlayer)
-		)
-
-		if myRoot and targetRoot then
-
-			myRoot.CFrame =
-				targetRoot.CFrame *
-				CFrame.new(2, 0, 2)
+			if myRoot and targetRoot then
+				myRoot.CFrame = targetRoot.CFrame * CFrame.new(2, 0, 2)
+			end
 		end
 	end
 
@@ -1295,17 +1185,12 @@ RunService.Heartbeat:Connect(function()
 	end
 
 	if holdJumpEnabled then
-
 		local character = getLocalCharacter()
 		local root = getRoot(character)
 		local humanoid = getHumanoid(character)
 
 		if root and humanoid and humanoid.Jump then
-			root.Velocity = Vector3.new(
-				root.Velocity.X,
-				55,
-				root.Velocity.Z
-			)
+			root.Velocity = Vector3.new(root.Velocity.X, 55, root.Velocity.Z)
 		end
 	end
 
@@ -1316,5 +1201,6 @@ end)
 -- INITIALIZE
 --==================================================
 
+selectTarget()
 refresh()
 updateSize()
