@@ -27,7 +27,7 @@ gui.Parent = game.CoreGui
 
 local main = Instance.new("Frame")
 main.Parent = gui
-main.Size = UDim2.new(0, 255, 0, 218)
+main.Size = UDim2.new(0, 255, 0, 250)
 main.Position = UDim2.new(0.35, 0, 0.25, 0)
 main.BackgroundColor3 = Color3.fromRGB(15, 17, 26)
 main.BorderSizePixel = 0
@@ -239,20 +239,48 @@ antiFlingButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 Instance.new("UICorner", antiFlingButton).CornerRadius = UDim.new(0, 10)
 
 --==================================================
--- FIFA BUTTON
+-- HOLD JUMP / INFINITE JUMP
 --==================================================
 
-local fifaButton = Instance.new("TextButton")
-fifaButton.Parent = main
-fifaButton.Size = UDim2.new(1, -20, 0, 28)
-fifaButton.Position = UDim2.new(0, 10, 0, 186)
-fifaButton.BackgroundColor3 = Color3.fromRGB(33, 38, 55)
-fifaButton.Text = "Fifa"
-fifaButton.Font = Enum.Font.GothamBold
-fifaButton.TextSize = 13
-fifaButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+local holdJumpButton = Instance.new("TextButton")
+holdJumpButton.Parent = main
+holdJumpButton.Size = UDim2.new(0, 112, 0, 28)
+holdJumpButton.Position = UDim2.new(0, 10, 0, 186)
+holdJumpButton.BackgroundColor3 = Color3.fromRGB(33, 38, 55)
+holdJumpButton.Text = "HOLD JUMP: OFF"
+holdJumpButton.Font = Enum.Font.GothamBold
+holdJumpButton.TextSize = 10
+holdJumpButton.TextColor3 = Color3.fromRGB(255, 255, 255)
 
-Instance.new("UICorner", fifaButton).CornerRadius = UDim.new(0, 10)
+Instance.new("UICorner", holdJumpButton).CornerRadius = UDim.new(0, 10)
+
+local infiniteJumpButton = Instance.new("TextButton")
+infiniteJumpButton.Parent = main
+infiniteJumpButton.Size = UDim2.new(0, 112, 0, 28)
+infiniteJumpButton.Position = UDim2.new(0, 133, 0, 186)
+infiniteJumpButton.BackgroundColor3 = Color3.fromRGB(33, 38, 55)
+infiniteJumpButton.Text = "INFINITE JUMP: OFF"
+infiniteJumpButton.Font = Enum.Font.GothamBold
+infiniteJumpButton.TextSize = 9
+infiniteJumpButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+Instance.new("UICorner", infiniteJumpButton).CornerRadius = UDim.new(0, 10)
+
+--==================================================
+-- FLY
+--==================================================
+
+local flyButton = Instance.new("TextButton")
+flyButton.Parent = main
+flyButton.Size = UDim2.new(1, -20, 0, 28)
+flyButton.Position = UDim2.new(0, 10, 0, 218)
+flyButton.BackgroundColor3 = Color3.fromRGB(33, 38, 55)
+flyButton.Text = "FLY: OFF"
+flyButton.Font = Enum.Font.GothamBold
+flyButton.TextSize = 12
+flyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+Instance.new("UICorner", flyButton).CornerRadius = UDim.new(0, 10)
 
 --==================================================
 -- PLAYER LIST
@@ -261,7 +289,7 @@ Instance.new("UICorner", fifaButton).CornerRadius = UDim.new(0, 10)
 local list = Instance.new("ScrollingFrame")
 list.Parent = main
 list.Size = UDim2.new(1, -20, 0, 0)
-list.Position = UDim2.new(0, 10, 0, 222)
+list.Position = UDim2.new(0, 10, 0, 254)
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
 list.ScrollBarThickness = 4
@@ -335,12 +363,23 @@ local infTpEnabled = false
 local noclipEnabled = false
 local wantedSpeed = nil
 
+local holdJumpEnabled = false
+local infiniteJumpEnabled = false
+
 local flinging = false
 local walkflinging = false
 local antifling = nil
 
 local flingDied = nil
 local walkFlingDied = nil
+
+local flying = false
+local flySpeed = 1
+local flyVelocity = nil
+local flyGyro = nil
+local flyConnection = nil
+local flyCharacter = nil
+local flyControlModule = nil
 
 --==================================================
 -- HELPERS
@@ -468,7 +507,6 @@ end
 
 --==================================================
 -- FLING
--- Exact IY-style implementation
 --==================================================
 
 local function stopFling()
@@ -598,7 +636,6 @@ end
 
 --==================================================
 -- WALKFLING
--- Exact IY-style implementation
 --==================================================
 
 local function stopWalkFling()
@@ -711,7 +748,6 @@ end
 
 --==================================================
 -- ANTIFLING
--- Exact IY behavior
 --==================================================
 
 local function stopAntiFling()
@@ -754,6 +790,159 @@ local function startAntiFling()
 end
 
 --==================================================
+-- MOBILE FLY - INFINITE YIELD
+--==================================================
+
+local function removeFlyObjects()
+	if flyVelocity then
+		pcall(function()
+			flyVelocity:Destroy()
+		end)
+		flyVelocity = nil
+	end
+
+	if flyGyro then
+		pcall(function()
+			flyGyro:Destroy()
+		end)
+		flyGyro = nil
+	end
+end
+
+local function createFlyObjects(root)
+	removeFlyObjects()
+
+	if not root then
+		return
+	end
+
+	flyVelocity = Instance.new("BodyVelocity")
+	flyVelocity.Name = "TokitoFlyVelocity"
+	flyVelocity.Parent = root
+	flyVelocity.MaxForce = Vector3.zero
+	flyVelocity.Velocity = Vector3.zero
+
+	flyGyro = Instance.new("BodyGyro")
+	flyGyro.Name = "TokitoFlyGyro"
+	flyGyro.Parent = root
+	flyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+	flyGyro.P = 1000
+	flyGyro.D = 50
+end
+
+local function stopFly()
+	flying = false
+
+	if flyConnection then
+		flyConnection:Disconnect()
+		flyConnection = nil
+	end
+
+	removeFlyObjects()
+
+	local humanoid = getHumanoid(getLocalCharacter())
+	if humanoid then
+		humanoid.PlatformStand = false
+	end
+
+	flyCharacter = nil
+	flyButton.Text = "FLY: OFF"
+end
+
+local function startFly()
+	if flying then
+		return
+	end
+
+	local character = getLocalCharacter()
+	local root = getRoot(character)
+	local humanoid = getHumanoid(character)
+
+	if not character or not root or not humanoid then
+		return
+	end
+
+	local success, controlModule = pcall(function()
+		local playerScripts = LocalPlayer:WaitForChild("PlayerScripts")
+		local playerModule = playerScripts:WaitForChild("PlayerModule")
+		return require(playerModule:WaitForChild("ControlModule"))
+	end)
+
+	if not success or not controlModule then
+		return
+	end
+
+	flyControlModule = controlModule
+	flyCharacter = character
+	flying = true
+
+	createFlyObjects(root)
+	flyButton.Text = "FLY: ON"
+
+	flyConnection = RunService.RenderStepped:Connect(function()
+		if not flying then
+			return
+		end
+
+		local currentCharacter = getLocalCharacter()
+		local currentRoot = getRoot(currentCharacter)
+		local currentHumanoid = getHumanoid(currentCharacter)
+		local camera = workspace.CurrentCamera
+
+		if not currentCharacter or not currentRoot
+			or not currentHumanoid or not camera then
+			return
+		end
+
+		if flyCharacter ~= currentCharacter then
+			flyCharacter = currentCharacter
+			createFlyObjects(currentRoot)
+		end
+
+		if not flyVelocity or not flyGyro
+			or flyVelocity.Parent ~= currentRoot
+			or flyGyro.Parent ~= currentRoot then
+			createFlyObjects(currentRoot)
+		end
+
+		if not flyVelocity or not flyGyro then
+			return
+		end
+
+		flyVelocity.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+		flyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+
+		currentHumanoid.PlatformStand = true
+		flyGyro.CFrame = camera.CFrame
+		flyVelocity.Velocity = Vector3.zero
+
+		local direction = flyControlModule:GetMoveVector()
+
+		if direction.X ~= 0 then
+			flyVelocity.Velocity =
+				flyVelocity.Velocity
+				+ camera.CFrame.RightVector
+				* (direction.X * (flySpeed * 50))
+		end
+
+		if direction.Z ~= 0 then
+			flyVelocity.Velocity =
+				flyVelocity.Velocity
+				- camera.CFrame.LookVector
+				* (direction.Z * (flySpeed * 50))
+		end
+	end)
+end
+
+flyButton.MouseButton1Click:Connect(function()
+	if flying then
+		stopFly()
+	else
+		startFly()
+	end
+end)
+
+--==================================================
 -- GUI SIZE
 --==================================================
 
@@ -778,7 +967,9 @@ local function updateSize()
 		flingButton.Visible = false
 		walkFlingButton.Visible = false
 		antiFlingButton.Visible = false
-		fifaButton.Visible = false
+		holdJumpButton.Visible = false
+		infiniteJumpButton.Visible = false
+		flyButton.Visible = false
 
 		list.Visible = false
 		toggleList.Visible = false
@@ -788,7 +979,7 @@ local function updateSize()
 	elseif listOpen then
 
 		main:TweenSize(
-			UDim2.new(0, 255, 0, 402),
+			UDim2.new(0, 255, 0, 434),
 			Enum.EasingDirection.Out,
 			Enum.EasingStyle.Quad,
 			0.18,
@@ -804,10 +995,12 @@ local function updateSize()
 		flingButton.Visible = true
 		walkFlingButton.Visible = true
 		antiFlingButton.Visible = true
-		fifaButton.Visible = true
+		holdJumpButton.Visible = true
+		infiniteJumpButton.Visible = true
+		flyButton.Visible = true
 
 		list.Visible = true
-		list.Position = UDim2.new(0, 10, 0, 222)
+		list.Position = UDim2.new(0, 10, 0, 254)
 
 		list:TweenSize(
 			UDim2.new(1, -20, 0, 165),
@@ -823,7 +1016,7 @@ local function updateSize()
 	else
 
 		main:TweenSize(
-			UDim2.new(0, 255, 0, 218),
+			UDim2.new(0, 255, 0, 250),
 			Enum.EasingDirection.Out,
 			Enum.EasingStyle.Quad,
 			0.18,
@@ -839,7 +1032,9 @@ local function updateSize()
 		flingButton.Visible = true
 		walkFlingButton.Visible = true
 		antiFlingButton.Visible = true
-		fifaButton.Visible = true
+		holdJumpButton.Visible = true
+		infiniteJumpButton.Visible = true
+		flyButton.Visible = true
 
 		list.Visible = false
 		toggleList.Visible = true
@@ -916,8 +1111,56 @@ noclipButton.MouseButton1Click:Connect(function()
 end)
 
 --==================================================
+-- HOLD JUMP
+--==================================================
+
+holdJumpButton.MouseButton1Click:Connect(function()
+
+	holdJumpEnabled = not holdJumpEnabled
+
+	holdJumpButton.Text =
+		holdJumpEnabled
+		and "HOLD JUMP: ON"
+		or "HOLD JUMP: OFF"
+end)
+
+--==================================================
+-- INFINITE JUMP
+--==================================================
+
+infiniteJumpButton.MouseButton1Click:Connect(function()
+
+	infiniteJumpEnabled = not infiniteJumpEnabled
+
+	infiniteJumpButton.Text =
+		infiniteJumpEnabled
+		and "INFINITE JUMP: ON"
+		or "INFINITE JUMP: OFF"
+end)
+
+UserInputService.JumpRequest:Connect(function()
+
+	if not infiniteJumpEnabled then
+		return
+	end
+
+	local character = getLocalCharacter()
+	local root = getRoot(character)
+	local humanoid = getHumanoid(character)
+
+	if root and humanoid then
+		local velocity = root.Velocity
+
+		root.Velocity = Vector3.new(
+			velocity.X,
+			55,
+			velocity.Z
+		)
+	end
+end)
+
+--==================================================
 -- FLING
--- UNIVERSAL - NO TARGET
 --==================================================
 
 flingButton.MouseButton1Click:Connect(function()
@@ -931,7 +1174,6 @@ end)
 
 --==================================================
 -- WALKFLING
--- UNIVERSAL - NO TARGET
 --==================================================
 
 walkFlingButton.MouseButton1Click:Connect(function()
@@ -954,22 +1196,6 @@ antiFlingButton.MouseButton1Click:Connect(function()
 	else
 		startAntiFling()
 	end
-end)
-
---==================================================
--- FIFA
---==================================================
-
-fifaButton.MouseButton1Click:Connect(function()
-	pcall(function()
-		local url = "https://raw.githubusercontent.com/mariandrespat18-cpu/Vrg/refs/heads/main/F"
-		local source = game:HttpGet(url)
-		local func = loadstring(source)
-
-		if func then
-			func()
-		end
-	end)
 end)
 
 --==================================================
@@ -1066,6 +1292,21 @@ RunService.Heartbeat:Connect(function()
 
 	if noclipEnabled then
 		setLocalNoclip(true)
+	end
+
+	if holdJumpEnabled then
+
+		local character = getLocalCharacter()
+		local root = getRoot(character)
+		local humanoid = getHumanoid(character)
+
+		if root and humanoid and humanoid.Jump then
+			root.Velocity = Vector3.new(
+				root.Velocity.X,
+				55,
+				root.Velocity.Z
+			)
+		end
 	end
 
 	applySpeed()
