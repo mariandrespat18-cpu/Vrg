@@ -1,3 +1,12 @@
+-- TokitoTP (con persistencia)
+-- Al activar cualquier funcion (Speed, Noclip, TP Infinito, Hold Jump,
+-- Infinite Jump, Fling, WalkFling, AntiFling, Fly) o elegir jugador,
+-- el estado se guarda en "TokitoTP_Config.txt" (writefile/readfile del
+-- executor, ej. Delta/Fluxus) y como respaldo en getgenv().
+-- Al salirte y volver a unirte, al ejecutar este mismo script se
+-- restauran solos el Speed y todas las funciones que tenias activas.
+-- Para quitar el Speed guardado, borra el texto del cuadro y pulsa OK.
+
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -5,6 +14,165 @@ local UserInputService = game:GetService("UserInputService")
 
 local LocalPlayer = Players.LocalPlayer
 local TARGET_NAME = "tokito_2025muichiro"
+
+--==================================================
+-- PERSISTENCIA: guardar / restaurar al re-entrar
+--==================================================
+
+local CONFIG_FILE = "TokitoTP_Config.txt"
+
+-- Estados declarados aqui (una sola vez) para que saveConfig() los
+-- capture como upvalues. NO volver a declarar estos `local` abajo.
+local minimized = false
+local listOpen = false
+local selectedPlayer = nil
+local infTpEnabled = false
+local noclipEnabled = false
+local wantedSpeed = nil
+local holdJumpEnabled = false
+local infiniteJumpEnabled = false
+local flinging = false
+local walkflinging = false
+local antifling = nil
+local antiflingWanted = false
+local flying = false
+local flySpeed = 1
+local persistSelectedName = nil
+
+local function parseConfigText(content)
+	local data = {}
+
+	if type(content) ~= "string" then
+		return data
+	end
+
+	for line in string.gmatch(content, "[^\r\n]+") do
+		local key, value = string.match(line, "^([^=]+)=(.*)$")
+
+		if key and value then
+			data[key] = value
+		end
+	end
+
+	return data
+end
+
+local function loadSavedConfig()
+	local data = {}
+
+	-- 1) getgenv (misma sesion del executor)
+	pcall(function()
+		local env = getgenv and getgenv()
+
+		if env and type(env.TokitoTP_Config) == "table" then
+			for key, value in pairs(env.TokitoTP_Config) do
+				data[key] = value
+			end
+		end
+	end)
+
+	-- 2) archivo (sobrevive a salirte y volver a unirte; tiene prioridad)
+	pcall(function()
+		if readfile and isfile and isfile(CONFIG_FILE) then
+			local fromFile = parseConfigText(readfile(CONFIG_FILE))
+
+			for key, value in pairs(fromFile) do
+				data[key] = value
+			end
+		elseif readfile then
+			local ok, content = pcall(readfile, CONFIG_FILE)
+
+			if ok and type(content) == "string" then
+				local fromFile = parseConfigText(content)
+
+				for key, value in pairs(fromFile) do
+					data[key] = value
+				end
+			end
+		end
+	end)
+
+	return data
+end
+
+local savedCfg = loadSavedConfig()
+
+local function cfgBool(key)
+	local value = savedCfg[key]
+	return value == true or value == "true"
+end
+
+local function cfgNumber(key)
+	return tonumber(savedCfg[key])
+end
+
+infTpEnabled = cfgBool("infTp")
+noclipEnabled = cfgBool("noclip")
+holdJumpEnabled = cfgBool("holdJump")
+infiniteJumpEnabled = cfgBool("infiniteJump")
+flinging = cfgBool("flinging")
+walkflinging = cfgBool("walkflinging")
+antiflingWanted = cfgBool("antifling")
+flying = cfgBool("flying")
+
+wantedSpeed = cfgNumber("speed")
+if wantedSpeed then
+	wantedSpeed = math.clamp(wantedSpeed, 0, 500)
+end
+
+flySpeed = cfgNumber("flySpeed") or 1
+
+if type(savedCfg.selected) == "string" and savedCfg.selected ~= "" then
+	persistSelectedName = savedCfg.selected
+end
+
+local function saveConfig()
+	local selName = persistSelectedName
+
+	if not selName and selectedPlayer and selectedPlayer.Name then
+		selName = selectedPlayer.Name
+		persistSelectedName = selName
+	end
+
+	local data = {
+		speed = wantedSpeed,
+		infTp = infTpEnabled,
+		noclip = noclipEnabled,
+		holdJump = holdJumpEnabled,
+		infiniteJump = infiniteJumpEnabled,
+		flinging = flinging,
+		walkflinging = walkflinging,
+		antifling = antiflingWanted,
+		flying = flying,
+		flySpeed = flySpeed,
+		selected = selName,
+	}
+
+	pcall(function()
+		local env = getgenv and getgenv()
+
+		if env then
+			env.TokitoTP_Config = data
+		end
+	end)
+
+	pcall(function()
+		if writefile then
+			local lines = {}
+
+			for key, value in pairs(data) do
+				if value ~= nil then
+					table.insert(lines, tostring(key) .. "=" .. tostring(value))
+				end
+			end
+
+			table.sort(lines)
+			writefile(CONFIG_FILE, table.concat(lines, "\n"))
+		end
+	end)
+end
+
+
 
 --==================================================
 -- CLEAN OLD GUI
@@ -347,26 +515,16 @@ end)
 -- STATES
 --==================================================
 
-local minimized = false
-local listOpen = false
-local selectedPlayer = nil
-
-local infTpEnabled = false
-local noclipEnabled = false
-local wantedSpeed = nil
-
-local holdJumpEnabled = false
-local infiniteJumpEnabled = false
-
-local flinging = false
-local walkflinging = false
-local antifling = nil
+-- minimized / listOpen / selectedPlayer / toggles / wantedSpeed ya
+-- estan declarados arriba y vienen de la config guardada (si habia).
+minimized = false
+listOpen = false
+-- selectedPlayer se restaura en restoreSavedState()
 
 local flingDied = nil
 local walkFlingDied = nil
 
-local flying = false
-local flySpeed = 1
+-- flying / flySpeed ya vienen de la config guardada
 local flyVelocity = nil
 local flyGyro = nil
 local flyConnection = nil
@@ -410,11 +568,30 @@ local function findPlayerByName(name)
 end
 
 local function selectTarget()
+	-- Si habia un jugador guardado y sigue en el servidor, se respeta.
+	if persistSelectedName then
+		local savedPlayer = findPlayerByName(persistSelectedName)
+
+		if savedPlayer and savedPlayer ~= LocalPlayer then
+			selectedPlayer = savedPlayer
+			selectedLabel.Text = "Seleccionado: " .. savedPlayer.Name
+			return true
+		end
+	end
+
 	local target = findPlayerByName(TARGET_NAME)
 
 	if target and target ~= LocalPlayer then
 		selectedPlayer = target
 		selectedLabel.Text = "Seleccionado: " .. target.Name
+
+		-- Solo se guarda como seleccionado si no habia uno guardado
+		-- (si el guardado aun no entra, queda pendiente en persistSelectedName)
+		if not persistSelectedName then
+			persistSelectedName = target.Name
+			saveConfig()
+		end
+
 		return true
 	end
 
@@ -503,7 +680,9 @@ local function refresh()
 
 			b.MouseButton1Click:Connect(function()
 				selectedPlayer = plr
+				persistSelectedName = plr.Name
 				selectedLabel.Text = "Seleccionado: " .. plr.Name
+				saveConfig()
 				refresh()
 			end)
 		end
@@ -555,6 +734,7 @@ local function stopFling()
 	end
 
 	flingButton.Text = "FLING: OFF"
+	saveConfig()
 end
 
 local function startFling()
@@ -598,6 +778,7 @@ local function startFling()
 	flingButton.Text = "FLING: ON"
 
 	flingDied = humanoid.Died:Connect(stopFling)
+	saveConfig()
 
 	task.spawn(function()
 		while flinging do
@@ -643,6 +824,7 @@ local function stopWalkFling()
 	end
 
 	walkFlingButton.Text = "WALKFLING: OFF"
+	saveConfig()
 end
 
 local function startWalkFling()
@@ -663,6 +845,7 @@ local function startWalkFling()
 	walkFlingButton.Text = "WALKFLING: ON"
 
 	walkFlingDied = humanoid.Died:Connect(stopWalkFling)
+	saveConfig()
 
 	task.spawn(function()
 		repeat
@@ -718,7 +901,9 @@ local function stopAntiFling()
 		antifling = nil
 	end
 
+	antiflingWanted = false
 	antiFlingButton.Text = "ANTIFLING: OFF"
+	saveConfig()
 end
 
 local function startAntiFling()
@@ -738,7 +923,9 @@ local function startAntiFling()
 		end
 	end)
 
+	antiflingWanted = true
 	antiFlingButton.Text = "ANTIFLING: ON"
+	saveConfig()
 end
 
 --==================================================
@@ -799,6 +986,7 @@ local function stopFly()
 
 	flyCharacter = nil
 	flyButton.Text = "FLY: OFF"
+	saveConfig()
 end
 
 local function startFly()
@@ -830,6 +1018,8 @@ local function startFly()
 
 	createFlyObjects(root)
 	flyButton.Text = "FLY: ON"
+
+	saveConfig()
 
 	flyConnection = RunService.RenderStepped:Connect(function()
 		if not flying then
@@ -1006,6 +1196,7 @@ infButton.MouseButton1Click:Connect(function()
 	infTpEnabled = not infTpEnabled
 
 	infButton.Text = infTpEnabled and "TP INFINITO: ON" or "TP INFINITO: OFF"
+	saveConfig()
 end)
 
 --==================================================
@@ -1017,6 +1208,7 @@ noclipButton.MouseButton1Click:Connect(function()
 
 	noclipButton.Text = noclipEnabled and "NOCLIP: ON" or "NOCLIP: OFF"
 	setLocalNoclip(noclipEnabled)
+	saveConfig()
 end)
 
 --==================================================
@@ -1026,6 +1218,7 @@ end)
 holdJumpButton.MouseButton1Click:Connect(function()
 	holdJumpEnabled = not holdJumpEnabled
 	holdJumpButton.Text = holdJumpEnabled and "HOLD JUMP: ON" or "HOLD JUMP: OFF"
+	saveConfig()
 end)
 
 --==================================================
@@ -1035,6 +1228,7 @@ end)
 infiniteJumpButton.MouseButton1Click:Connect(function()
 	infiniteJumpEnabled = not infiniteJumpEnabled
 	infiniteJumpButton.Text = infiniteJumpEnabled and "INFINITE JUMP: ON" or "INFINITE JUMP: OFF"
+	saveConfig()
 end)
 
 UserInputService.JumpRequest:Connect(function()
@@ -1098,6 +1292,11 @@ local function setSpeedFromBox()
 	if value then
 		wantedSpeed = math.clamp(value, 0, 500)
 		applySpeed()
+		saveConfig()
+	elseif speedBox.Text == "" then
+		-- Borrar el Speed guardado (vuelve al normal del juego)
+		wantedSpeed = nil
+		saveConfig()
 	end
 end
 
@@ -1114,9 +1313,14 @@ end)
 --==================================================
 
 Players.PlayerAdded:Connect(function(plr)
-	if plr.Name:lower() == TARGET_NAME:lower() then
+	if persistSelectedName and plr.Name:lower() == string.lower(persistSelectedName) then
 		selectedPlayer = plr
 		selectedLabel.Text = "Seleccionado: " .. plr.Name
+	elseif not persistSelectedName and plr.Name:lower() == TARGET_NAME:lower() then
+		selectedPlayer = plr
+		persistSelectedName = plr.Name
+		selectedLabel.Text = "Seleccionado: " .. plr.Name
+		saveConfig()
 	end
 
 	if listOpen then
@@ -1142,10 +1346,15 @@ end)
 LocalPlayer.CharacterAdded:Connect(function(character)
 	task.wait(0.35)
 
+	-- Reaplicar todo lo que estaba activo (tambien tras re-entrar)
 	applySpeed()
 
 	if noclipEnabled then
 		setLocalNoclip(true)
+	end
+
+	if antiflingWanted and not antifling then
+		startAntiFling()
 	end
 
 	if flinging then
@@ -1156,6 +1365,11 @@ LocalPlayer.CharacterAdded:Connect(function(character)
 	if walkflinging then
 		walkflinging = false
 		startWalkFling()
+	end
+
+	if flying then
+		-- El RenderStepped de Fly recrea sus objetos en el nuevo personaje
+		flyCharacter = nil
 	end
 end)
 
@@ -1197,9 +1411,93 @@ RunService.Heartbeat:Connect(function()
 end)
 
 --==================================================
--- INITIALIZE
+-- INITIALIZE / RESTAURAR ESTADO GUARDADO
 --==================================================
+
+local function restoreSavedState()
+	-- Textos de los botones de flags (no tienen start/stop propio)
+	infButton.Text = infTpEnabled and "TP INFINITO: ON" or "TP INFINITO: OFF"
+	noclipButton.Text = noclipEnabled and "NOCLIP: ON" or "NOCLIP: OFF"
+	holdJumpButton.Text = holdJumpEnabled and "HOLD JUMP: ON" or "HOLD JUMP: OFF"
+	infiniteJumpButton.Text = infiniteJumpEnabled and "INFINITE JUMP: ON" or "INFINITE JUMP: OFF"
+
+	if wantedSpeed then
+		speedBox.Text = tostring(math.floor(wantedSpeed))
+	end
+
+	-- Jugador seleccionado guardado (o el objetivo por defecto)
+	if persistSelectedName then
+		local savedPlayer = findPlayerByName(persistSelectedName)
+
+		if savedPlayer and savedPlayer ~= LocalPlayer then
+			selectedPlayer = savedPlayer
+			selectedLabel.Text = "Seleccionado: " .. savedPlayer.Name
+		else
+			selectTarget()
+		end
+	else
+		selectTarget()
+	end
+
+	task.spawn(function()
+		-- Esperar a que el personaje este listo (max. ~10 segundos)
+		local waited = 0
+
+		while waited < 10 do
+			local character = getLocalCharacter()
+
+			if getLocalRoot() and getHumanoid(character) then
+				break
+			end
+
+			task.wait(0.25)
+			waited = waited + 0.25
+		end
+
+		applySpeed()
+
+		if noclipEnabled then
+			setLocalNoclip(true)
+		end
+
+		if antiflingWanted and not antifling then
+			startAntiFling()
+		end
+
+		if flinging then
+			flinging = false
+			startFling()
+		end
+
+		if walkflinging then
+			walkflinging = false
+			startWalkFling()
+		end
+
+		if flying then
+			flying = false
+
+			for _ = 1, 10 do
+				startFly()
+
+				if flying then
+					break
+				end
+
+				task.wait(0.5)
+			end
+		end
+	end)
+end
 
 selectTarget()
 refresh()
 updateSize()
+restoreSavedState()
+
+-- Guardar tambien al cerrar/salir, por si algo cambio sin guardar
+pcall(function()
+	game:BindToClose(function()
+		saveConfig()
+	end)
+end)
