@@ -1,0 +1,3124 @@
+-- ============================================================
+-- TOKITO MUSIC PLAYER (Blue Neon RGB) — Delta / Android
+-- Reproductor independiente: busca, descarga (MP3/MP4) con
+-- validacion de contenido, reproduce, cola, favoritos,
+-- biblioteca local y audios locales. Sin dependencias.
+-- ============================================================
+
+local GEN = getgenv()
+if GEN.__TokitoMusicPlayerCleanup then
+	pcall(GEN.__TokitoMusicPlayerCleanup)
+end
+
+local Players = game:GetService("Players")
+local CoreGui = game:GetService("CoreGui")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
+local LocalPlayer = Players.LocalPlayer
+
+local function ref(obj)
+	if cloneref then
+		local ok, r = pcall(cloneref, obj)
+		if ok and r then return r end
+	end
+	return obj
+end
+CoreGui = ref(CoreGui)
+
+-- PURE_START (funciones puras, sin Roblox)
+local function bmod(x) return x % 4294967296 end
+local function bxor2(a, b) return bmod(bit32.bxor(a, b)) end
+local function bxor3(a, b, c) return bxor2(bxor2(a, b), c) end
+local function band2(a, b) return bmod(bit32.band(a, b)) end
+local function rotr32(x, n) return bmod(bit32.rrotate(x, n)) end
+local function shr32(x, n) return bmod(bit32.rshift(x, n)) end
+local function add32(...)
+	local s = 0
+	for i = 1, select("#", ...) do
+		s = bmod(s + bmod(select(i, ...)))
+	end
+	return s
+end
+
+local SHA_K = {
+	1116352408, 1899447441, 3049323471, 3921009573, 961987163, 1508970993,
+	2453635748, 2870763221, 3624381080, 310598401, 607225278, 1426881987,
+	1925078388, 2162078206, 2614888103, 3248222580, 3835390401, 4022224774,
+	264347078, 604807628, 770255983, 1249150122, 1555081692, 1996064986,
+	2554220882, 2821834349, 2952996808, 3210313671, 3336571891, 3584528711,
+	113926993, 338241895, 666307205, 773529912, 1294757372, 1396182291,
+	1695183700, 1986661051, 2177026350, 2456956037, 2730485921, 2820302411,
+	3259730800, 3345764771, 3516065817, 3600352804, 4094571909, 275423344,
+	430227734, 506948616, 659060556, 883997877, 958139571, 1322822218,
+	1537002063, 1747873779, 1955562222, 2024104815, 2227730452, 2361852424,
+	2428436474, 2756734187, 3204031479, 3329325298,
+}
+
+local function borTmp(a, b, c, d)
+	return bmod(bit32.bor(
+		bit32.bor(bmod(bit32.lshift(a, 24)), bmod(bit32.lshift(b, 16))),
+		bit32.bor(bmod(bit32.lshift(c, 8)), d)
+	))
+end
+
+local function sha256Hex(msg)
+	local data = { string.byte(msg, 1, #msg) }
+	local bitLen = #msg * 8
+	data[#data + 1] = 128
+	while #data % 64 ~= 56 do
+		data[#data + 1] = 0
+	end
+	local hi = math.floor(bitLen / 4294967296)
+	local lo = bitLen % 4294967296
+	for i = 24, 0, -8 do data[#data + 1] = band2(shr32(hi, i), 255) end
+	for i = 24, 0, -8 do data[#data + 1] = band2(shr32(lo, i), 255) end
+
+	local h = { 1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225 }
+
+	for base = 1, #data, 64 do
+		local w = {}
+		for i = 0, 15 do
+			local j = base + i * 4
+			w[i + 1] = borTmp(data[j], data[j + 1], data[j + 2], data[j + 3])
+		end
+		for i = 17, 64 do
+			local x = w[i - 15]
+			local s0 = bxor3(rotr32(x, 7), rotr32(x, 18), shr32(x, 3))
+			local y = w[i - 2]
+			local s1 = bxor3(rotr32(y, 17), rotr32(y, 19), shr32(y, 10))
+			w[i] = add32(w[i - 16], s0, w[i - 7], s1)
+		end
+		local a, b, c, d, e, f, g, hh = h[1], h[2], h[3], h[4], h[5], h[6], h[7], h[8]
+		for i = 1, 64 do
+			local s1 = bxor3(rotr32(e, 6), rotr32(e, 11), rotr32(e, 25))
+			local ch = bxor2(band2(e, f), band2(bmod(bit32.bnot(e)), g))
+			local t1 = add32(hh, s1, ch, SHA_K[i], w[i])
+			local s0 = bxor3(rotr32(a, 2), rotr32(a, 13), rotr32(a, 22))
+			local mj = bxor3(band2(a, b), band2(a, c), band2(b, c))
+			local t2 = add32(s0, mj)
+			hh, g, f, e, d, c, b, a = g, f, e, add32(d, t1), c, b, a, add32(t1, t2)
+		end
+		h[1] = add32(h[1], a); h[2] = add32(h[2], b); h[3] = add32(h[3], c); h[4] = add32(h[4], d)
+		h[5] = add32(h[5], e); h[6] = add32(h[6], f); h[7] = add32(h[7], g); h[8] = add32(h[8], hh)
+	end
+	local out = {}
+	for i = 1, 8 do
+		out[i] = string.format("%08x", h[i])
+	end
+	return table.concat(out)
+end
+
+local function powSolve(salt, difficulty)
+	local prefix = string.rep("0", difficulty)
+	local nonce = 0
+	local start = os.clock()
+	while true do
+		if string.sub(sha256Hex(tostring(salt) .. ":" .. nonce), 1, difficulty) == prefix then
+			return tostring(nonce)
+		end
+		nonce = nonce + 1
+		if nonce % 1200 == 0 then
+			task.wait()
+		end
+		if nonce > 3000000 or os.clock() - start > 25 then
+			return nil
+		end
+	end
+end
+
+local function fmtTime(sec)
+	sec = math.floor(tonumber(sec) or 0)
+	if sec < 0 then sec = 0 end
+	local h = math.floor(sec / 3600)
+	local m = math.floor((sec % 3600) / 60)
+	local s = sec % 60
+	if h > 0 then
+		return string.format("%d:%02d:%02d", h, m, s)
+	end
+	return string.format("%02d:%02d", m, s)
+end
+
+local function extractVideoId(text)
+	if type(text) ~= "string" then return nil end
+	local t = text:match("^%s*(.-)%s*$") or ""
+	local id = t:match("youtu%.be/([%w%-_]+)")
+		or t:match("[?&]v=([%w%-_]+)")
+		or t:match("/shorts/([%w%-_]+)")
+		or t:match("/embed/([%w%-_]+)")
+		or t:match("/live/([%w%-_]+)")
+	if id then return id end
+	if #t == 11 and t:match("^[%w%-_]+$") then return t end
+	return nil
+end
+
+local function sanitizeId(id)
+	return tostring(id or ""):gsub("[^%w%-_]", "")
+end
+
+local function jsonUnescape(str)
+	if type(str) ~= "string" or not str:find("\\", 1, true) then return str end
+	local out = {}
+	local i = 1
+	while i <= #str do
+		local c = str:sub(i, i)
+		if c == "\\" and i < #str then
+			local n = str:sub(i + 1, i + 1)
+			if n == '"' then out[#out + 1] = '"'; i = i + 2
+			elseif n == "\\" then out[#out + 1] = "\\"; i = i + 2
+			elseif n == "/" then out[#out + 1] = "/"; i = i + 2
+			elseif n == "n" then out[#out + 1] = "\n"; i = i + 2
+			elseif n == "t" then out[#out + 1] = "\t"; i = i + 2
+			elseif n == "r" then out[#out + 1] = "\r"; i = i + 2
+			elseif n == "b" then out[#out + 1] = "\b"; i = i + 2
+			elseif n == "f" then out[#out + 1] = "\f"; i = i + 2
+			elseif n == "u" then
+				local cp = tonumber(str:sub(i + 2, i + 5), 16) or 63
+				i = i + 6
+				if cp >= 0xD800 and cp <= 0xDBFF and str:sub(i, i + 1) == "\\u" then
+					local lo = tonumber(str:sub(i + 2, i + 5), 16)
+					if lo and lo >= 0xDC00 and lo <= 0xDFFF then
+						cp = 0x10000 + (cp - 0xD800) * 0x400 + (lo - 0xDC00)
+						i = i + 6
+					end
+				end
+				if cp < 128 then
+					out[#out + 1] = string.char(cp)
+				elseif cp < 2048 then
+					out[#out + 1] = string.char(192 + math.floor(cp / 64), 128 + (cp % 64))
+				elseif cp < 65536 then
+					out[#out + 1] = string.char(224 + math.floor(cp / 4096), 128 + (math.floor(cp / 64) % 64), 128 + (cp % 64))
+				else
+					out[#out + 1] = string.char(240 + math.floor(cp / 262144), 128 + (math.floor(cp / 4096) % 64), 128 + (math.floor(cp / 64) % 64), 128 + (cp % 64))
+				end
+			else
+				out[#out + 1] = n; i = i + 2
+			end
+		else
+			out[#out + 1] = c; i = i + 1
+		end
+	end
+	return table.concat(out)
+end
+
+-- Respaldo si HttpService:JSONDecode falla (p.ej. UTF-8 crudo):
+-- extrae los resultados del endpoint de busqueda por campos conocidos.
+local function parseSearchResultsFallback(body)
+	if type(body) ~= "string" then return nil end
+	local results = {}
+	local pos = 1
+	while true do
+		local objStart = body:find('{"id":', pos, true)
+		if not objStart then break end
+		local chunkEnd = body:find('{"id":', objStart + 1, true) or (#body + 1)
+		local chunk = body:sub(objStart, chunkEnd - 1)
+		local id = chunk:match('^%{"id":"(.-)","name":')
+		local name = chunk:match('"name":"(.-)","author":')
+		local author = chunk:match('"author":"(.-)","thumbnail":')
+		local thumb = chunk:match('"thumbnail":"(.-)","duration":')
+		local durRaw = chunk:match('"duration":%s*([^,}]*)')
+		if id then
+			local dur = nil
+			if durRaw then
+				durRaw = durRaw:match("^%s*(.-)%s*$") or durRaw
+				if durRaw ~= "null" and durRaw ~= "" then
+					local qs = durRaw:match('^"(.*)"$')
+					if qs then dur = jsonUnescape(qs) else dur = tonumber(durRaw) or durRaw end
+				end
+			end
+			results[#results + 1] = {
+				id = jsonUnescape(id),
+				name = jsonUnescape(name or ""),
+				author = jsonUnescape(author or ""),
+				thumbnail = jsonUnescape(thumb or ""),
+				duration = dur,
+			}
+		end
+		pos = chunkEnd
+	end
+	if #results == 0 then return nil end
+	return results
+end
+
+local function isDigits(s)
+	return type(s) == "string" and s:match("^%d+$") ~= nil
+end
+-- PURE_END
+
+-- ===================== HTTP (Delta/Android) =====================
+-- NOTA DE REPARACION: el original usaba game:HttpGet para la
+-- descarga binaria y un anti-hook (CheckRequest) que podia
+-- bloquear request() en Delta. Aqui TODO pasa por request()
+-- (multi-nombre), con User-Agent, reintentos y validacion real
+-- de los bytes descargados antes de guardarlos.
+local function findRequestFn()
+	if type(request) == "function" then return request end
+	if type(http_request) == "function" then return http_request end
+	if type(syn_request) == "function" then return syn_request end
+	if syn and type(syn.request) == "function" then return syn.request end
+	if http and type(http.request) == "function" then return http.request end
+	if fluxus and type(fluxus.request) == "function" then return fluxus.request end
+	if GEN.request and type(GEN.request) == "function" then return GEN.request end
+	if http and type(http.request_async) == "function" then return http.request_async end
+	return nil
+end
+local requestFn = findRequestFn()
+
+local USER_AGENT = "Mozilla/5.0 (Linux; Android 13; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/137.0.0.0 Mobile Safari/537.36"
+
+local function normalizeResponse(res)
+	if type(res) == "string" then
+		return res, 200
+	end
+	if type(res) ~= "table" then
+		return nil, nil
+	end
+	local body = res.Body or res.body
+	local status = res.StatusCode or res.Status or res.status or res.status_code or res.code
+	if status then status = tonumber(status) end
+	return body, status
+end
+
+-- httpCall({Url=, Method=, Headers=, Body=}) -> body(string|nil), status(number|nil), errDetail
+local function httpCall(opts)
+	if requestFn then
+		local ok, res = pcall(requestFn, opts)
+		if ok then
+			local body, status = normalizeResponse(res)
+			if body ~= nil then
+				if status == nil then status = 200 end
+				return body, status, nil
+			end
+			return nil, status, "respuesta sin cuerpo del executor"
+		end
+		local err = tostring(res)
+		-- algunos request() de Delta exigen la clave URL en mayusculas
+		if err:lower():find("url") then
+			local alt = { Url = opts.Url, URL = opts.Url, Method = opts.Method, Headers = opts.Headers, Body = opts.Body }
+			local ok2, res2 = pcall(requestFn, alt)
+			if ok2 then
+				local body2, status2 = normalizeResponse(res2)
+				if body2 ~= nil then
+					return body2, status2 or 200, nil
+				end
+			end
+		end
+		return nil, nil, err
+	end
+	-- Fallback solo GET (busqueda): game:HttpGet
+	if (opts.Method or "GET") == "GET" then
+		local ok, res = pcall(function() return game:HttpGet(opts.Url) end)
+		if ok and type(res) == "string" then
+			return res, 200, nil
+		end
+		return nil, nil, "sin request() en este executor y HttpGet fallo: " .. tostring(res)
+	end
+	return nil, nil, "este executor no expone request(); no se puede descargar con PoW"
+end
+
+local function baseHeaders(extra)
+	local h = {
+		["User-Agent"] = USER_AGENT,
+		["Accept"] = "application/json, text/plain, */*",
+		["Accept-Language"] = "es-ES,es;q=0.9,en;q=0.8",
+	}
+	if extra then
+		for k, v in pairs(extra) do h[k] = v end
+	end
+	return h
+end
+
+local function httpGetJson(url, headers, retries)
+	local lastErr = "error de red"
+	local lastBody = nil
+	local lastStatus = nil
+	for attempt = 1, (retries or 1) do
+		local body, status, err = httpCall({ Url = url, Method = "GET", Headers = headers or baseHeaders() })
+		if body then
+			lastBody = body
+			lastStatus = status
+			local ok, decoded = pcall(function() return HttpService:JSONDecode(body) end)
+			if ok and type(decoded) == "table" then
+				return decoded, status, body
+			end
+			lastErr = "JSON invalido (HTTP " .. tostring(status) .. ")"
+		else
+			lastErr = err or "error de red"
+		end
+		if attempt < (retries or 1) then task.wait(1.2) end
+	end
+	return nil, lastStatus, lastErr, lastBody
+end
+
+-- ===================== Servicios =====================
+local YMP_BASE = "https://ymp-api.ddns.net"
+local SAVE_BASE = "https://p.savenow.to"
+local SAVE_APIKEY = "dfcb6d76f2f6a9894gjkege8a4ab232222"
+local ROOT = "YouTube Music Player"
+local CONFIG_PATH = ROOT .. "/Internal/TokitoMusicPlayer.json"
+
+local fs = {}
+local function fsOk(name) return type(name) == "function" end
+function fs.mkdir(path)
+	if fsOk(makefolder) and isfolder and not isfolder(path) then
+		pcall(makefolder, path)
+	end
+end
+function fs.exists(path)
+	if isfile then
+		local ok, r = pcall(isfile, path)
+		if ok then return r == true end
+	end
+	return false
+end
+function fs.size(path)
+	if getfsize then
+		local ok, n = pcall(getfsize, path)
+		if ok and type(n) == "number" then return n end
+	end
+	if readfile then
+		local ok, data = pcall(readfile, path)
+		if ok and type(data) == "string" then return #data end
+	end
+	return 0
+end
+function fs.write(path, data)
+	if not writefile then return false, "este executor no tiene writefile()" end
+	local ok, err = pcall(writefile, path, data)
+	if not ok then return false, tostring(err) end
+	return true
+end
+function fs.remove(path)
+	if delfile then
+		local ok, err = pcall(delfile, path)
+		return ok, err
+	end
+	return false, "sin delfile()"
+end
+function fs.rename(oldPath, newPath)
+	local renameErr = nil
+	if renamefile then
+		local ok, res = pcall(renamefile, oldPath, newPath)
+		-- Ojo: algunos executors devuelven false sin lanzar error.
+		if ok and res ~= false and fs.exists(newPath) then return true end
+		if fs.exists(newPath) and not fs.exists(oldPath) then return true end
+		renameErr = tostring(res)
+	end
+	-- Respaldo: copia + borrado, solo para archivos livianos.
+	if fs.size(oldPath) > 20000000 then
+		return false, "no se pudo renombrar y el archivo es demasiado grande para copiarlo" .. (renameErr and (": " .. renameErr) or "")
+	end
+	if not (readfile and writefile and delfile) then
+		return false, "este executor no tiene renamefile() usable" .. (renameErr and (": " .. renameErr) or "")
+	end
+	local rok, data = pcall(readfile, oldPath)
+	if not rok or type(data) ~= "string" then return false, "no se pudo leer el archivo para copiarlo" end
+	local wok, werr = fs.write(newPath, data)
+	if not wok then return false, werr end
+	if fs.size(newPath) ~= #data then
+		pcall(delfile, newPath)
+		return false, "la copia renombrada no se verifico en disco"
+	end
+	pcall(delfile, oldPath)
+	if fs.exists(oldPath) then
+		return false, "copiado, pero no se pudo borrar el original"
+	end
+	return true
+end
+-- Icono de lapiz dibujado con frames (el glifo de lapiz no esta en
+-- Gotham y se ve como un cuadrado). Sin locales nuevos: vive en fs.
+function fs.makePencilIcon(parent)
+	local icon = Instance.new("Frame")
+	icon.Name = "PencilIcon"
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.new(0.5, 0, 0.5, 0)
+	icon.Size = UDim2.new(0, 20, 0, 20)
+	icon.BackgroundTransparency = 1
+	icon.BorderSizePixel = 0
+	icon.ZIndex = 6
+	icon.Parent = parent
+	local function part(sizeX, sizeY, offX, offY, color)
+		local f = Instance.new("Frame")
+		f.AnchorPoint = Vector2.new(0.5, 0.5)
+		f.Position = UDim2.new(0.5, offX, 0.5, offY)
+		f.Size = UDim2.new(0, sizeX, 0, sizeY)
+		f.Rotation = -45
+		f.BackgroundColor3 = color
+		f.BorderSizePixel = 0
+		f.ZIndex = 7
+		f.Parent = icon
+		local c = Instance.new("UICorner")
+		c.CornerRadius = UDim.new(0, 2)
+		c.Parent = f
+		return f
+	end
+	part(15, 5, -1, -1, Color3.fromRGB(34, 211, 238)) -- cuerpo
+	part(5, 5, -7, 5, Color3.fromRGB(251, 191, 36)) -- punta
+	part(4, 5, 6, -6, Color3.fromRGB(251, 113, 133)) -- goma
+end
+function fs.list(folder)
+	if listfiles and isfolder and isfolder(folder) then
+		local ok, files = pcall(listfiles, folder)
+		if ok and type(files) == "table" then return files end
+	end
+	return {}
+end
+
+fs.mkdir(ROOT)
+fs.mkdir(ROOT .. "/Musics")
+fs.mkdir(ROOT .. "/Videos")
+fs.mkdir(ROOT .. "/Local Audios")
+fs.mkdir(ROOT .. "/Internal")
+fs.mkdir(ROOT .. "/Internal/Cache")
+
+-- Base de archivo personalizada por ID de YouTube (al renombrar en disco).
+-- Vive en fs (no consume locales del chunk principal) y se comparte por
+-- referencia con config.customPaths (ver carga de config).
+fs.customPathMap = {}
+local function audioPath(id)
+	local b = fs.customPathMap[tostring(id)]
+	return ROOT .. "/Musics/" .. ((type(b) == "string" and b ~= "") and b or sanitizeId(id)) .. ".mp3"
+end
+local function videoPathMp4(id)
+	local b = fs.customPathMap[tostring(id)]
+	return ROOT .. "/Videos/" .. ((type(b) == "string" and b ~= "") and b or sanitizeId(id)) .. ".mp4"
+end
+local function videoPathWebm(id)
+	local b = fs.customPathMap[tostring(id)]
+	return ROOT .. "/Videos/" .. ((type(b) == "string" and b ~= "") and b or sanitizeId(id)) .. ".webm"
+end
+local function findVideoFile(id)
+	if fs.exists(videoPathMp4(id)) then return videoPathMp4(id) end
+	if fs.exists(videoPathWebm(id)) then return videoPathWebm(id) end
+	return nil
+end
+
+-- Miniaturas: cache en disco (como el reproductor original) para que
+-- se vean siempre en Android; la URL directa es solo el primer intento.
+local thumbInflight = {}
+local function thumbCachePath(id)
+	return ROOT .. "/Internal/Cache/" .. sanitizeId(id) .. ".jpg"
+end
+local function isJpeg(body)
+	if type(body) ~= "string" or #body < 1000 then return false end
+	local b1, b2 = string.byte(body, 1, 2)
+	return b1 == 255 and b2 == 216
+end
+local function loadThumbAsync(trackId, thumbUrl, onReady, onFail)
+	if type(thumbUrl) ~= "string" or thumbUrl == "" or not trackId then return end
+	local path = thumbCachePath(trackId)
+	if fs.exists(path) and fs.size(path) > 1000 then
+		if getcustomasset then
+			local ok, asset = pcall(getcustomasset, path)
+			if ok and asset and onReady then onReady(asset) end
+			return
+		end
+	end
+	if thumbInflight[trackId] then return end
+	thumbInflight[trackId] = true
+	task.spawn(function()
+		local smallUrl = thumbUrl:gsub("/hqdefault%.jpg", "/mqdefault.jpg")
+		local body = httpCall({ Url = smallUrl, Method = "GET", Headers = baseHeaders() })
+		if not isJpeg(body) and smallUrl ~= thumbUrl then
+			body = httpCall({ Url = thumbUrl, Method = "GET", Headers = baseHeaders() })
+		end
+		thumbInflight[trackId] = nil
+		if isJpeg(body) then
+			fs.write(path, body)
+			if onReady and getcustomasset then
+				local ok, asset = pcall(getcustomasset, path)
+				if ok and asset then pcall(onReady, asset) end
+			end
+		elseif onFail then
+			pcall(onFail)
+		end
+	end)
+end
+
+-- ===================== Estado =====================
+local State = {
+	track = nil,        -- pista actual {id,title,author,thumb,duration,kind}
+	queue = {},         -- cola activa
+	queueIndex = 0,
+	mediaObj = nil,     -- Sound o VideoFrame activo
+	isVideo = false,
+	endedLock = false,
+	volume = 1,
+	loop = false,
+	muteGame = false,
+	tab = "Buscar",
+	downloadingKey = nil,
+	favorites = {},     -- array de pistas
+	lastResults = {},
+}
+local config = { volume = 1, favorites = {}, customTitles = {}, customPaths = fs.customPathMap, muteGame = false }
+do
+	local raw = nil
+	if readfile and fs.exists(CONFIG_PATH) then
+		local ok, data = pcall(readfile, CONFIG_PATH)
+		if ok then raw = data end
+	end
+	if type(raw) == "string" and raw ~= "" then
+		local ok, decoded = pcall(function() return HttpService:JSONDecode(raw) end)
+		if ok and type(decoded) == "table" then
+			if type(decoded.volume) == "number" then config.volume = math.clamp(decoded.volume, 0, 1) end
+			if type(decoded.favorites) == "table" then config.favorites = decoded.favorites end
+			if type(decoded.customTitles) == "table" then config.customTitles = decoded.customTitles end
+			if type(decoded.customPaths) == "table" then
+				for k, v in pairs(decoded.customPaths) do
+					if type(v) == "string" and v ~= "" then fs.customPathMap[tostring(k)] = v end
+				end
+			end
+			if type(decoded.muteGame) == "boolean" then config.muteGame = decoded.muteGame end
+		end
+	end
+	State.volume = config.volume
+	State.favorites = config.favorites
+	State.muteGame = config.muteGame == true
+end
+local function saveConfig()
+	config.volume = State.volume
+	config.favorites = State.favorites
+	local ok, enc = pcall(function() return HttpService:JSONEncode(config) end)
+	if ok then fs.write(CONFIG_PATH, enc) end
+end
+local renderCurrentList -- forward (definida tras la GUI de listas)
+
+local function isFavorite(id)
+	for _, f in ipairs(State.favorites) do
+		if f.id == id then return true end
+	end
+	return false
+end
+
+-- Titulo visible personalizado (renombrar): clave estable por pista.
+-- Locales: por ruta (su archivo puede renombrarse). El resto: por ID.
+-- renameKeyFor/sanitizeRename viven dentro del bloque del dialogo (abajo)
+-- para no consumir locales del chunk principal (limite de 200 en Luau/Lua).
+local function displayTitle(track)
+	if not track then return "" end
+	local key
+	if track.kind == "local" and track.path then
+		key = "path:" .. tostring(track.path)
+	else
+		key = "id:" .. tostring(track.id or "")
+	end
+	local custom = config.customTitles and config.customTitles[key]
+	if type(custom) == "string" and custom ~= "" then return custom end
+	return tostring(track.title or track.id or "Sin titulo")
+end
+
+-- ===================== GUI: base =====================
+local previous = CoreGui:FindFirstChild("TokitoMusicPlayer")
+if previous then previous:Destroy() end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "TokitoMusicPlayer"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 999999
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+gui.Parent = CoreGui
+
+local C = {
+	bg = Color3.fromRGB(4, 10, 24),
+	panel = Color3.fromRGB(10, 20, 42),
+	panel2 = Color3.fromRGB(13, 27, 55),
+	card = Color3.fromRGB(11, 22, 45),
+	cyan = Color3.fromRGB(34, 211, 238),
+	blue = Color3.fromRGB(0, 149, 255),
+	blueDeep = Color3.fromRGB(0, 72, 160),
+	text = Color3.fromRGB(238, 247, 255),
+	sub = Color3.fromRGB(140, 180, 220),
+	dim = Color3.fromRGB(90, 120, 160),
+	rose = Color3.fromRGB(251, 113, 133),
+	green = Color3.fromRGB(52, 211, 153),
+	amber = Color3.fromRGB(251, 191, 36),
+}
+local function neonSeq()
+	return ColorSequence.new({
+		ColorSequenceKeypoint.new(0, Color3.fromRGB(0, 95, 255)),
+		ColorSequenceKeypoint.new(0.25, Color3.fromRGB(0, 200, 255)),
+		ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80, 120, 255)),
+		ColorSequenceKeypoint.new(0.75, Color3.fromRGB(0, 230, 255)),
+		ColorSequenceKeypoint.new(1, Color3.fromRGB(0, 95, 255)),
+	})
+end
+local rgbGradients = {}
+
+local function corner(obj, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r or 12)
+	c.Parent = obj
+	return c
+end
+local function stroke(obj, color, thick, transp, applyMode)
+	local s = Instance.new("UIStroke")
+	s.Color = color or C.blue
+	s.Thickness = thick or 1.5
+	s.Transparency = transp or 0.15
+	if applyMode then s.ApplyStrokeMode = applyMode end
+	s.Parent = obj
+	return s
+end
+local function neonStroke(obj, thick, transp)
+	local s = stroke(obj, C.cyan, thick or 2, transp or 0.05)
+	local g = Instance.new("UIGradient")
+	g.Color = neonSeq()
+	g.Parent = s
+	rgbGradients[#rgbGradients + 1] = g
+	return s
+end
+local function grad(obj, c1, c2, rotation)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, c1),
+		ColorSequenceKeypoint.new(1, c2),
+	})
+	g.Rotation = rotation or 90
+	g.Parent = obj
+	return g
+end
+local function label(parent, text, size, color, font, alignX, alignY)
+	local l = Instance.new("TextLabel")
+	l.BackgroundTransparency = 1
+	l.Text = text or ""
+	l.TextColor3 = color or C.text
+	l.Font = font or Enum.Font.Gotham
+	l.TextSize = size or 13
+	l.TextXAlignment = alignX or Enum.TextXAlignment.Left
+	l.TextYAlignment = alignY or Enum.TextYAlignment.Center
+	l.TextTruncate = Enum.TextTruncate.AtEnd
+	l.Parent = parent
+	return l
+end
+local function glassButton(parent, text, size, pos, fontSize, txtColor)
+	local b = Instance.new("TextButton")
+	b.Size = size
+	if pos then b.Position = pos end
+	b.BackgroundColor3 = C.panel2
+	b.BorderSizePixel = 0
+	b.AutoButtonColor = false
+	b.Text = text or ""
+	b.TextColor3 = txtColor or C.text
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = fontSize or 12
+	b.Parent = parent
+	corner(b, 10)
+	stroke(b, C.blue, 1.2, 0.35)
+	return b
+end
+
+-- Toasts
+local toastBox = Instance.new("Frame")
+toastBox.Name = "Toasts"
+toastBox.AnchorPoint = Vector2.new(0.5, 0)
+toastBox.Position = UDim2.new(0.5, 0, 0, 10)
+toastBox.Size = UDim2.new(0, 360, 0, 0)
+toastBox.BackgroundTransparency = 1
+toastBox.ZIndex = 5000
+toastBox.Parent = gui
+local toastLayout = Instance.new("UIListLayout")
+toastLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+toastLayout.Padding = UDim.new(0, 6)
+toastLayout.SortOrder = Enum.SortOrder.LayoutOrder
+toastLayout.Parent = toastBox
+local toastCount = 0
+local activeToasts = {}
+-- Duraciones configurables por tipo (segundos de visibilidad total)
+local TOAST_DURATIONS = {
+	info = 2.5,
+	ok = 3,
+	success = 3,
+	warn = 3,
+	warning = 3,
+	error = 4,
+}
+local TOAST_MAX_VISIBLE = 3
+
+local function toastDurationFor(kind)
+	return TOAST_DURATIONS[kind] or TOAST_DURATIONS.info
+end
+
+local function destroyToastEntry(e)
+	if not e or e.dead then return end
+	e.dead = true
+	if e.frame then
+		pcall(function() e.frame:Destroy() end)
+	end
+end
+
+local function closeToastEntry(e)
+	if not e or e.dead then return end
+	e.dead = true
+	e.expires = os.clock() + 0.25
+	e.faded = true
+	if e.frame then
+		pcall(function()
+			TweenService:Create(e.frame, TweenInfo.new(0.25), { GroupTransparency = 1 }):Play()
+			if e.stroke then
+				TweenService:Create(e.stroke, TweenInfo.new(0.25), { Transparency = 1 }):Play()
+			end
+		end)
+	end
+end
+
+local function showToast(text, kind)
+	local kindName = kind or "info"
+	local msgText = tostring(text)
+	local dur = toastDurationFor(kindName)
+	-- Dedupe: mismo texto+tipo ya visible -> refrescar caducidad, no duplicar
+	for _, e in ipairs(activeToasts) do
+		if not e.dead and e.text == msgText and e.kind == kindName and e.frame.Parent then
+			e.expires = os.clock() + dur
+			e.faded = false
+			pcall(function()
+				e.frame.GroupTransparency = 0
+				e.stroke.Transparency = 0.1
+			end)
+			pcall(function()
+				task.delay(dur + 0.6, function()
+					if not e.dead and e.frame.Parent and os.clock() >= e.expires then
+						destroyToastEntry(e)
+					end
+				end)
+			end)
+			return
+		end
+	end
+	-- Limite visible: liberar el mas antiguo si esta lleno
+	do
+		local alive = {}
+		for _, e in ipairs(activeToasts) do
+			if not e.dead and e.frame.Parent then alive[#alive + 1] = e end
+		end
+		while #alive >= TOAST_MAX_VISIBLE do
+			destroyToastEntry(alive[1])
+			table.remove(alive, 1)
+		end
+	end
+	toastCount = toastCount + 1
+	local accent = C.cyan
+	if kindName == "error" then accent = C.rose
+	elseif kindName == "ok" or kindName == "success" then accent = C.green
+	elseif kindName == "warn" or kindName == "warning" then accent = C.amber end
+
+	local t = Instance.new("Frame")
+	t.Name = "Toast"
+	t.Size = UDim2.new(1, 0, 0, 46)
+	t.BackgroundColor3 = C.panel
+	t.BackgroundTransparency = 0.08
+	t.BorderSizePixel = 0
+	t.ZIndex = 5001
+	t.LayoutOrder = toastCount
+	t.Parent = toastBox
+	-- Registro inmediato: aunque algo posterior falle, este toast
+	-- ya tiene caducidad y sera destruido por el loop principal.
+	local entry = { frame = t, text = msgText, kind = kindName, expires = os.clock() + dur, faded = false, dead = false }
+	activeToasts[#activeToasts + 1] = entry
+	corner(t, 12)
+	local st = stroke(t, accent, 1.8, 0.1)
+	entry.stroke = st
+	grad(t, C.panel, C.panel2, 0)
+
+	local dot = Instance.new("Frame")
+	dot.Size = UDim2.new(0, 10, 0, 10)
+	dot.Position = UDim2.new(0, 12, 0.5, -5)
+	dot.BackgroundColor3 = accent
+	dot.BorderSizePixel = 0
+	dot.ZIndex = 5002
+	dot.Parent = t
+	corner(dot, 5)
+	local msg = label(t, msgText, 12, C.text, Enum.Font.GothamMedium)
+	msg.Size = UDim2.new(1, -62, 1, -8)
+	msg.Position = UDim2.new(0, 28, 0, 4)
+	msg.TextWrapped = true
+	msg.ZIndex = 5002
+
+	-- Boton X propio de esta notificacion (cierra solo esta)
+	local xBtn = Instance.new("TextButton")
+	xBtn.Name = "ToastClose"
+	xBtn.Position = UDim2.new(1, -38, 0, 7)
+	xBtn.Size = UDim2.new(0, 32, 0, 32)
+	xBtn.BackgroundColor3 = Color3.fromRGB(7, 13, 30)
+	xBtn.BackgroundTransparency = 0.2
+	xBtn.BorderSizePixel = 0
+	xBtn.AutoButtonColor = false
+	xBtn.Text = "×"
+	xBtn.TextColor3 = C.text
+	xBtn.Font = Enum.Font.GothamBold
+	xBtn.TextSize = 16
+	xBtn.ZIndex = 5010
+	xBtn.Parent = t
+	corner(xBtn, 9)
+	stroke(xBtn, C.cyan, 1, 0.45)
+	xBtn.Activated:Connect(function()
+		pcall(function() xBtn.BackgroundColor3 = C.blueDeep end)
+		closeToastEntry(entry)
+	end)
+
+	pcall(function()
+		t.GroupTransparency = 1
+		TweenService:Create(t, TweenInfo.new(0.25), { GroupTransparency = 0 }):Play()
+	end)
+	pcall(function()
+		task.delay(dur + 0.6, function()
+			if not entry.dead and entry.frame.Parent and os.clock() >= entry.expires then
+				destroyToastEntry(entry)
+			end
+		end)
+	end)
+end
+
+-- ===================== GUI: ventana =====================
+local winGlow = Instance.new("Frame")
+winGlow.Name = "Glow"
+winGlow.AnchorPoint = Vector2.new(0.5, 0.5)
+winGlow.Position = UDim2.new(0.5, 0, 0.5, 0)
+winGlow.Size = UDim2.new(0, 472, 0, 652)
+winGlow.BackgroundTransparency = 1
+winGlow.BorderSizePixel = 0
+winGlow.Parent = gui
+corner(winGlow, 26)
+neonStroke(winGlow, 3, 0.72)
+
+local win = Instance.new("Frame")
+win.Name = "Main"
+win.AnchorPoint = Vector2.new(0.5, 0.5)
+win.Position = UDim2.new(0.5, 0, 0.5, 0)
+win.Size = UDim2.new(0.94, 0, 0.96, 0)
+win.BackgroundColor3 = C.bg
+win.BackgroundTransparency = 0.04
+win.BorderSizePixel = 0
+win.ClipsDescendants = true
+win.Parent = gui
+corner(win, 22)
+neonStroke(win, 2, 0.05)
+local sizeConstraint = Instance.new("UISizeConstraint")
+-- Sin MinSize forzado: un minimo alto desborda pantallas apaisadas/bajas
+-- y deja el header (minimizar/cerrar) fuera de pantalla.
+sizeConstraint.MinSize = Vector2.new(0, 0)
+sizeConstraint.MaxSize = Vector2.new(760, 680)
+sizeConstraint.Parent = win
+grad(win, Color3.fromRGB(9, 18, 38), Color3.fromRGB(4, 9, 22), 90)
+
+-- Burbuja flotante (reabrir)
+local bubble = Instance.new("TextButton")
+bubble.Name = "Bubble"
+bubble.AnchorPoint = Vector2.new(0.5, 0.5)
+bubble.Position = UDim2.new(1, -46, 0.5, 0)
+bubble.Size = UDim2.new(0, 58, 0, 58)
+bubble.BackgroundColor3 = C.panel2
+bubble.BorderSizePixel = 0
+bubble.AutoButtonColor = false
+bubble.Text = "♪"
+bubble.TextColor3 = C.cyan
+bubble.Font = Enum.Font.GothamBlack
+bubble.TextSize = 26
+bubble.Visible = false
+bubble.ZIndex = 6000
+bubble.Parent = gui
+corner(bubble, 29)
+neonStroke(bubble, 2.5, 0.08)
+grad(bubble, C.blueDeep, C.panel, 90)
+
+local function setWindowVisible(v)
+	win.Visible = v
+	winGlow.Visible = v
+	bubble.Visible = not v
+end
+-- La burbuja se restaura solo con el tap tras soltar (makeDraggable),
+-- sin Activated: una sola via, sin avisos al minimizar/restaurar.
+
+-- Header
+local header = Instance.new("Frame")
+header.Name = "Header"
+header.Size = UDim2.new(1, 0, 0, 54)
+header.BackgroundColor3 = C.panel
+header.BackgroundTransparency = 0.15
+header.BorderSizePixel = 0
+header.Active = true
+header.Parent = win
+corner(header, 22)
+local headerFade = Instance.new("Frame")
+headerFade.Size = UDim2.new(1, 0, 0, 16)
+headerFade.Position = UDim2.new(0, 0, 1, -16)
+headerFade.BackgroundColor3 = C.panel
+headerFade.BackgroundTransparency = 0.15
+headerFade.BorderSizePixel = 0
+headerFade.Parent = header
+grad(header, C.panel2, C.panel, 0)
+
+local logoOrb = Instance.new("Frame")
+logoOrb.Size = UDim2.new(0, 36, 0, 36)
+logoOrb.Position = UDim2.new(0, 12, 0.5, -18)
+logoOrb.BackgroundColor3 = C.blueDeep
+logoOrb.BorderSizePixel = 0
+logoOrb.Parent = header
+corner(logoOrb, 18)
+neonStroke(logoOrb, 2, 0.08)
+local logoTxt = label(logoOrb, "♪", 20, C.cyan, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+logoTxt.Size = UDim2.new(1, 0, 1, 0)
+
+local titleLbl = label(header, "TOKITO MUSIC", 16, C.text, Enum.Font.GothamBlack)
+titleLbl.Size = UDim2.new(0, 170, 0, 22)
+titleLbl.Position = UDim2.new(0, 56, 0, 7)
+local subLbl = label(header, "PLAYER • BLUE NEON RGB", 9, C.cyan, Enum.Font.GothamBold)
+subLbl.Size = UDim2.new(0, 170, 0, 14)
+subLbl.Position = UDim2.new(0, 56, 0, 29)
+
+local netDot = Instance.new("Frame")
+netDot.Size = UDim2.new(0, 11, 0, 11)
+netDot.Position = UDim2.new(1, -108, 0.5, -5)
+netDot.BackgroundColor3 = C.dim
+netDot.BorderSizePixel = 0
+netDot.Parent = header
+corner(netDot, 6)
+
+-- Boton de muteo del juego: 🔊 = juego audible, 🔇 = solo tu musica.
+-- La logica vive en muteApi (una tabla, para ahorrar locales del chunk).
+local muteApi = {}
+local muteBtn = glassButton(header, "🔊", UDim2.new(0, 34, 0, 34), UDim2.new(1, -144, 0.5, -17), 15, C.cyan)
+muteBtn.Name = "MuteGameBtn"
+muteBtn.Activated:Connect(function()
+	if muteApi.toggle then muteApi.toggle() end
+end)
+
+local minBtn = glassButton(header, "—", UDim2.new(0, 34, 0, 34), UDim2.new(1, -76, 0.5, -17), 15)
+local closeBtn = glassButton(header, "×", UDim2.new(0, 34, 0, 34), UDim2.new(1, -40, 0.5, -17), 15, C.rose)
+closeBtn.BackgroundColor3 = Color3.fromRGB(60, 18, 32)
+minBtn.Activated:Connect(function() setWindowVisible(false) end)
+closeBtn.Activated:Connect(function() setWindowVisible(false) end)
+
+-- ===================== Now Playing =====================
+local card = Instance.new("Frame")
+card.Name = "NowPlaying"
+card.Position = UDim2.new(0, 10, 0, 62)
+card.Size = UDim2.new(1, -20, 0, 250)
+card.BackgroundColor3 = C.card
+card.BackgroundTransparency = 0.10
+card.BorderSizePixel = 0
+card.Parent = win
+corner(card, 16)
+stroke(card, C.blue, 1.4, 0.45)
+grad(card, Color3.fromRGB(13, 26, 52), Color3.fromRGB(7, 13, 30), 90)
+
+local mediaArea = Instance.new("Frame")
+mediaArea.Name = "MediaArea"
+mediaArea.Position = UDim2.new(0, 10, 0, 8)
+mediaArea.Size = UDim2.new(1, -20, 0, 86)
+mediaArea.BackgroundTransparency = 1
+mediaArea.BorderSizePixel = 0
+mediaArea.Parent = card
+
+local coverFrame = Instance.new("Frame")
+coverFrame.Size = UDim2.new(0, 80, 0, 80)
+coverFrame.Position = UDim2.new(0, 2, 0, 3)
+coverFrame.BackgroundColor3 = C.blueDeep
+coverFrame.BorderSizePixel = 0
+coverFrame.ClipsDescendants = true
+coverFrame.Parent = mediaArea
+corner(coverFrame, 14)
+local coverStroke = neonStroke(coverFrame, 2, 0.06)
+local coverPlaceholder = label(coverFrame, "♪", 34, C.cyan, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+coverPlaceholder.Size = UDim2.new(1, 0, 1, 0)
+local coverImg = Instance.new("ImageLabel")
+coverImg.Size = UDim2.new(1, 0, 1, 0)
+coverImg.BackgroundTransparency = 1
+coverImg.BorderSizePixel = 0
+coverImg.ScaleType = Enum.ScaleType.Crop
+coverImg.Parent = coverFrame
+
+local eqBars = {}
+for i = 1, 4 do
+	local bar = Instance.new("Frame")
+	bar.AnchorPoint = Vector2.new(0.5, 1)
+	bar.Size = UDim2.new(0, 5, 0, 6)
+	bar.Position = UDim2.new(0, 12 + (i - 1) * 8, 1, -8)
+	bar.BackgroundColor3 = C.cyan
+	bar.BorderSizePixel = 0
+	bar.ZIndex = 3
+	bar.Parent = coverFrame
+	corner(bar, 2)
+	eqBars[i] = bar
+end
+
+local npTitle = label(mediaArea, "Nada sonando todavía", 14, C.text, Enum.Font.GothamBlack)
+npTitle.Size = UDim2.new(1, -168, 0, 36)
+npTitle.Position = UDim2.new(0, 92, 0, 2)
+npTitle.TextWrapped = true
+local npAuthor = label(mediaArea, "Busca una canción y toca ▶ en un resultado", 11, C.sub, Enum.Font.GothamMedium)
+npAuthor.Size = UDim2.new(1, -168, 0, 16)
+npAuthor.Position = UDim2.new(0, 92, 0, 40)
+
+local statusDot = Instance.new("Frame")
+statusDot.Size = UDim2.new(0, 9, 0, 9)
+statusDot.Position = UDim2.new(0, 94, 0, 62)
+statusDot.BackgroundColor3 = C.dim
+statusDot.BorderSizePixel = 0
+statusDot.Parent = mediaArea
+corner(statusDot, 5)
+local statusLbl = label(mediaArea, "Listo", 11, C.sub, Enum.Font.GothamBold)
+statusLbl.Size = UDim2.new(1, -250, 0, 16)
+statusLbl.Position = UDim2.new(0, 108, 0, 58)
+
+local favCurrentBtn = glassButton(mediaArea, "♥", UDim2.new(0, 38, 0, 34), UDim2.new(1, -40, 0, 2), 16, C.dim)
+local renameCurrentBtn = glassButton(mediaArea, "", UDim2.new(0, 38, 0, 34), UDim2.new(1, -82, 0, 2), 15, C.cyan)
+renameCurrentBtn.Name = "RenameCurrentBtn"
+fs.makePencilIcon(renameCurrentBtn)
+local dlMp3Btn = glassButton(mediaArea, "MP3 ↓", UDim2.new(0, 66, 0, 34), UDim2.new(1, -110, 0, 40), 11, C.cyan)
+local dlMp4Btn = glassButton(mediaArea, "MP4 ↓", UDim2.new(0, 66, 0, 34), UDim2.new(1, -40, 0, 40), 11, C.cyan)
+dlMp3Btn.Visible = false
+dlMp4Btn.Visible = false
+favCurrentBtn.Visible = false
+renameCurrentBtn.Visible = false
+
+local videoHolder = Instance.new("Frame")
+videoHolder.Name = "VideoHolder"
+videoHolder.Position = UDim2.new(0, 2, 0, 2)
+videoHolder.Size = UDim2.new(1, -4, 0, 166)
+videoHolder.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+videoHolder.BorderSizePixel = 0
+videoHolder.ClipsDescendants = true
+videoHolder.Visible = false
+videoHolder.Parent = mediaArea
+corner(videoHolder, 14)
+neonStroke(videoHolder, 2, 0.12)
+
+local videoFrame = Instance.new("VideoFrame")
+videoFrame.Name = "Video"
+videoFrame.Size = UDim2.new(1, 0, 1, 0)
+videoFrame.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+videoFrame.BorderSizePixel = 0
+videoFrame.Looped = false
+videoFrame.Video = ""
+videoFrame.Volume = State.volume
+videoFrame.Active = false
+videoFrame.Parent = videoHolder
+
+-- Slider generico (progreso / volumen)
+local function makeSlider(parent, posY, height, fillColor)
+	local bar = Instance.new("TextButton")
+	bar.Name = "Slider"
+	bar.Position = UDim2.new(0, 12, 0, posY)
+	bar.Size = UDim2.new(1, -24, 0, height)
+	bar.BackgroundTransparency = 1
+	bar.BorderSizePixel = 0
+	bar.AutoButtonColor = false
+	bar.Text = ""
+	bar.Parent = parent
+	local track = Instance.new("Frame")
+	track.AnchorPoint = Vector2.new(0, 0.5)
+	track.Position = UDim2.new(0, 0, 0.5, 0)
+	track.Size = UDim2.new(1, 0, 0, 7)
+	track.BackgroundColor3 = Color3.fromRGB(22, 42, 74)
+	track.BorderSizePixel = 0
+	track.Parent = bar
+	corner(track, 4)
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.new(0, 0, 1, 0)
+	fill.BackgroundColor3 = fillColor or C.cyan
+	fill.BorderSizePixel = 0
+	fill.Parent = track
+	corner(fill, 4)
+	grad(fill, C.blue, C.cyan, 0)
+	local knob = Instance.new("Frame")
+	knob.AnchorPoint = Vector2.new(0.5, 0.5)
+	knob.Position = UDim2.new(0, 0, 0.5, 0)
+	knob.Size = UDim2.new(0, 16, 0, 16)
+	knob.BackgroundColor3 = C.text
+	knob.BorderSizePixel = 0
+	knob.ZIndex = 4
+	knob.Parent = bar
+	corner(knob, 8)
+	stroke(knob, C.cyan, 2, 0.1)
+	local api = { bar = bar, dragging = false }
+	function api.setFraction(f)
+		f = math.clamp(tonumber(f) or 0, 0, 1)
+		fill.Size = UDim2.new(f, 0, 1, 0)
+		knob.Position = UDim2.new(f, 0, 0.5, 0)
+	end
+	function api.fractionFromX(x)
+		local w = bar.AbsoluteSize.X
+		if w <= 0 then return 0 end
+		return math.clamp((x - bar.AbsolutePosition.X) / w, 0, 1)
+	end
+	return api
+end
+
+local progressSlider = makeSlider(card, 102, 26, C.cyan)
+local timeCurLbl = label(card, "00:00", 11, C.cyan, Enum.Font.GothamBold, Enum.TextXAlignment.Left)
+timeCurLbl.Size = UDim2.new(0, 70, 0, 16)
+timeCurLbl.Position = UDim2.new(0, 12, 0, 130)
+local timeTotLbl = label(card, "00:00", 11, C.sub, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+timeTotLbl.Size = UDim2.new(0, 70, 0, 16)
+timeTotLbl.Position = UDim2.new(1, -82, 0, 130)
+
+local controlsRow = Instance.new("Frame")
+controlsRow.Position = UDim2.new(0, 12, 0, 152)
+controlsRow.Size = UDim2.new(1, -24, 0, 52)
+controlsRow.BackgroundTransparency = 1
+controlsRow.BorderSizePixel = 0
+controlsRow.Parent = card
+
+local prevBtn = glassButton(controlsRow, "|<", UDim2.new(0, 50, 0, 48), UDim2.new(0.5, -142, 0, 2), 14, C.sub)
+local playBtn = Instance.new("TextButton")
+playBtn.Size = UDim2.new(0, 64, 0, 52)
+playBtn.Position = UDim2.new(0.5, -32, 0, 0)
+playBtn.BackgroundColor3 = C.blueDeep
+playBtn.BorderSizePixel = 0
+playBtn.AutoButtonColor = false
+playBtn.Text = "▶"
+playBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+playBtn.Font = Enum.Font.GothamBlack
+playBtn.TextSize = 20
+playBtn.Parent = controlsRow
+corner(playBtn, 26)
+local playStroke = neonStroke(playBtn, 2.5, 0.06)
+grad(playBtn, Color3.fromRGB(0, 110, 230), Color3.fromRGB(0, 60, 150), 90)
+
+local nextBtn = glassButton(controlsRow, ">|", UDim2.new(0, 50, 0, 48), UDim2.new(0.5, 92, 0, 2), 14, C.sub)
+local stopBtn = glassButton(controlsRow, "■", UDim2.new(0, 44, 0, 48), UDim2.new(0.5, 146, 0, 2), 13, C.rose)
+local loopBtn = glassButton(controlsRow, "LOOP", UDim2.new(0, 58, 0, 48), UDim2.new(0, 2, 0, 2), 11, C.dim)
+
+local volLbl = label(card, "VOL", 10, C.sub, Enum.Font.GothamBold)
+volLbl.Size = UDim2.new(0, 34, 0, 16)
+volLbl.Position = UDim2.new(0, 12, 0, 214)
+local volumeSlider = makeSlider(card, 208, 24, C.blue)
+volumeSlider.bar.Size = UDim2.new(1, -92, 0, 24)
+volumeSlider.bar.Position = UDim2.new(0, 46, 0, 208)
+local volPctLbl = label(card, "100%", 11, C.cyan, Enum.Font.GothamBold, Enum.TextXAlignment.Right)
+volPctLbl.Size = UDim2.new(0, 44, 0, 16)
+volPctLbl.Position = UDim2.new(1, -56, 0, 214)
+
+-- Bottom: busqueda / tabs / lista
+local bottom = Instance.new("Frame")
+bottom.Name = "Bottom"
+bottom.Position = UDim2.new(0, 10, 0, 320)
+bottom.Size = UDim2.new(1, -20, 1, -330)
+bottom.BackgroundTransparency = 1
+bottom.BorderSizePixel = 0
+bottom.Parent = win
+
+local searchRow = Instance.new("Frame")
+searchRow.Size = UDim2.new(1, 0, 0, 46)
+searchRow.BackgroundTransparency = 1
+searchRow.BorderSizePixel = 0
+searchRow.Parent = bottom
+
+local searchBox = Instance.new("TextBox")
+searchBox.Name = "SearchBox"
+searchBox.Size = UDim2.new(1, -86, 0, 42)
+searchBox.Position = UDim2.new(0, 0, 0, 2)
+searchBox.BackgroundColor3 = C.panel
+searchBox.BackgroundTransparency = 0.08
+searchBox.BorderSizePixel = 0
+searchBox.ClearTextOnFocus = false
+searchBox.Text = ""
+searchBox.PlaceholderText = "Canción, enlace de YouTube o ID de Roblox…"
+searchBox.PlaceholderColor3 = C.dim
+searchBox.TextColor3 = C.text
+searchBox.Font = Enum.Font.GothamMedium
+searchBox.TextSize = 13
+searchBox.TextXAlignment = Enum.TextXAlignment.Left
+searchBox.Parent = searchRow
+corner(searchBox, 12)
+stroke(searchBox, C.blue, 1.4, 0.3)
+local searchPad = Instance.new("UIPadding")
+searchPad.PaddingLeft = UDim.new(0, 12)
+searchPad.PaddingRight = UDim.new(0, 8)
+searchPad.Parent = searchBox
+
+local searchBtn = glassButton(searchRow, "BUSCAR", UDim2.new(0, 78, 0, 42), UDim2.new(1, -78, 0, 2), 12, C.cyan)
+searchBtn.BackgroundColor3 = C.blueDeep
+
+local tabsRow = Instance.new("Frame")
+tabsRow.Size = UDim2.new(1, 0, 0, 38)
+tabsRow.BackgroundTransparency = 1
+tabsRow.BorderSizePixel = 0
+tabsRow.Parent = bottom
+local tabButtons = {}
+local tabNames = { "Buscar", "Biblioteca", "Favoritos" }
+for i, name in ipairs(tabNames) do
+	local w = 1 / 3
+	local b = glassButton(tabsRow, name, UDim2.new(w, -6, 0, 36), UDim2.new((i - 1) * w, 3, 0, 1), 12, C.sub)
+	tabButtons[name] = b
+end
+
+local listScroll = Instance.new("ScrollingFrame")
+listScroll.Name = "List"
+listScroll.BackgroundTransparency = 1
+listScroll.BorderSizePixel = 0
+listScroll.ScrollBarThickness = 3
+listScroll.ScrollBarImageColor3 = C.cyan
+listScroll.ScrollBarImageTransparency = 0.3
+listScroll.Active = true
+listScroll.ScrollingEnabled = true
+listScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+listScroll.CanvasSize = UDim2.new()
+listScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+listScroll.Parent = bottom
+local listLayout = Instance.new("UIListLayout")
+listLayout.Padding = UDim.new(0, 8)
+listLayout.SortOrder = Enum.SortOrder.LayoutOrder
+listLayout.Parent = listScroll
+local listPad = Instance.new("UIPadding")
+listPad.PaddingTop = UDim.new(0, 4)
+listPad.PaddingBottom = UDim.new(0, 8)
+listPad.PaddingLeft = UDim.new(0, 2)
+listPad.PaddingRight = UDim.new(0, 6)
+listPad.Parent = listScroll
+
+local hintLbl = label(bottom, "", 11, C.dim, Enum.Font.GothamMedium, Enum.TextXAlignment.Center)
+hintLbl.TextWrapped = true
+
+-- Modo compacto para pantallas bajas/apaisadas: la ventana nunca
+-- debe superar la pantalla ni dejar el header fuera de la vista.
+local CompactMode = false
+local ShortMode = false
+local LayoutMode = "normal"
+local function refreshLayoutMode()
+	local cam = workspace.CurrentCamera
+	local vh = 800
+	if cam and cam.ViewportSize then vh = cam.ViewportSize.Y end
+	local h = vh * 0.96
+	if h > 680 then h = 680 end
+	local absY = win.AbsoluteSize.Y
+	if absY and absY > 10 then h = absY end
+	if h < 400 then LayoutMode = "short" elseif h < 520 then LayoutMode = "compact" else LayoutMode = "normal" end
+	CompactMode = LayoutMode ~= "normal"
+	ShortMode = LayoutMode == "short"
+	return h
+end
+local function updateCompactMode()
+	refreshLayoutMode()
+	return CompactMode
+end
+local function clampWindowPosition()
+	if win.AnchorPoint == Vector2.new(0.5, 0.5) then return end
+	local cam = workspace.CurrentCamera
+	if not cam or not cam.ViewportSize then return end
+	local vw, vh = cam.ViewportSize.X, cam.ViewportSize.Y
+	local w, h = win.AbsoluteSize.X, win.AbsoluteSize.Y
+	local nx = math.clamp(win.Position.X.Offset, 4, math.max(4, vw - w - 4))
+	local ny = math.clamp(win.Position.Y.Offset, 4, math.max(4, vh - h - 4))
+	win.Position = UDim2.new(0, nx, 0, ny)
+end
+
+local function layoutBottom()
+	refreshLayoutMode()
+	local isBus = State.tab == "Buscar"
+	searchRow.Visible = isBus
+	searchRow.Position = UDim2.new(0, 0, 0, 0)
+	local searchH, tabsH, btnH, boxH
+	if LayoutMode == "normal" then
+		searchH, tabsH, btnH, boxH = 52, 38, 36, 42
+	else
+		searchH, tabsH, btnH, boxH = 40, 32, 30, 34
+	end
+	searchRow.Size = UDim2.new(1, 0, 0, searchH)
+	searchBox.Position = UDim2.new(0, 0, 0, 2)
+	searchBox.Size = UDim2.new(1, -86, 0, boxH)
+	searchBtn.Position = UDim2.new(1, -78, 0, 2)
+	searchBtn.Size = UDim2.new(0, 78, 0, boxH)
+	tabsRow.Size = UDim2.new(1, 0, 0, tabsH)
+	for _, b in pairs(tabButtons) do
+		b.Size = UDim2.new(b.Size.X.Scale, -6, 0, btnH)
+	end
+	local tabsY = isBus and searchH or 2
+	tabsRow.Position = UDim2.new(0, 0, 0, tabsY)
+	local listY = tabsY + tabsH + 6
+	listScroll.Position = UDim2.new(0, 0, 0, listY)
+	listScroll.Size = UDim2.new(1, 0, 1, -listY)
+	hintLbl.Visible = false
+	hintLbl.Position = UDim2.new(0, 0, 0, listY + 6)
+	hintLbl.Size = UDim2.new(1, 0, 0, 60)
+	for name, b in pairs(tabButtons) do
+		local active = name == State.tab
+		b.BackgroundColor3 = active and C.blueDeep or C.panel
+		b.TextColor3 = active and C.text or C.sub
+		local st = b:FindFirstChildOfClass("UIStroke")
+		if st then
+			st.Transparency = active and 0.05 or 0.45
+			st.Thickness = active and 2 or 1.2
+		end
+	end
+end
+
+local function layoutCard()
+	refreshLayoutMode()
+	local mode = LayoutMode
+	local mediaH, coverSz, tOff, cOff, vOff, extraH, progH, ctrlH, btnH, playW, playH
+	if mode == "short" then
+		mediaH = State.isVideo and 112 or 48
+		coverSz, tOff, cOff, vOff, extraH, progH, ctrlH, btnH, playW, playH = 40, 18, 34, 72, 92, 18, 38, 34, 52, 38
+	elseif mode == "compact" then
+		mediaH = State.isVideo and 128 or 64
+		coverSz, tOff, cOff, vOff, extraH, progH, ctrlH, btnH, playW, playH = 56, 22, 40, 86, 108, 20, 44, 40, 56, 44
+	else
+		mediaH = State.isVideo and 172 or 86
+		coverSz, tOff, cOff, vOff, extraH, progH, ctrlH, btnH, playW, playH = 80, 28, 50, 112, 134, 26, 52, 48, 64, 52
+	end
+	mediaArea.Size = UDim2.new(1, -20, 0, mediaH)
+	coverFrame.Size = UDim2.new(0, coverSz, 0, coverSz)
+	coverFrame.Position = UDim2.new(0, 2, 0, math.max(2, math.floor((mediaH - coverSz) / 2)))
+	if mode == "short" then
+		npTitle.Size = UDim2.new(1, -150, 0, 16)
+		npTitle.Position = UDim2.new(0, 50, 0, 0)
+		npAuthor.Visible = false
+		statusDot.Position = UDim2.new(0, 52, 0, 30)
+		statusLbl.Size = UDim2.new(1, -210, 0, 14)
+		statusLbl.Position = UDim2.new(0, 66, 0, 26)
+		favCurrentBtn.Size = UDim2.new(0, 30, 0, 22)
+		favCurrentBtn.Position = UDim2.new(1, -34, 0, 1)
+		renameCurrentBtn.Size = UDim2.new(0, 30, 0, 22)
+		renameCurrentBtn.Position = UDim2.new(1, -66, 0, 1)
+		dlMp3Btn.Size = UDim2.new(0, 56, 0, 22)
+		dlMp3Btn.Position = UDim2.new(1, -124, 0, 25)
+		dlMp4Btn.Size = UDim2.new(0, 56, 0, 22)
+		dlMp4Btn.Position = UDim2.new(1, -64, 0, 25)
+		videoHolder.Size = UDim2.new(1, -4, 0, mediaH - 4)
+	elseif mode == "compact" then
+		npTitle.Size = UDim2.new(1, -150, 0, 24)
+		npTitle.Position = UDim2.new(0, 66, 0, 0)
+		npAuthor.Visible = true
+		npAuthor.Size = UDim2.new(1, -150, 0, 14)
+		npAuthor.Position = UDim2.new(0, 66, 0, 25)
+		statusDot.Position = UDim2.new(0, 68, 0, 46)
+		statusLbl.Size = UDim2.new(1, -232, 0, 14)
+		statusLbl.Position = UDim2.new(0, 82, 0, 42)
+		favCurrentBtn.Size = UDim2.new(0, 34, 0, 30)
+		favCurrentBtn.Position = UDim2.new(1, -34, 0, 1)
+		renameCurrentBtn.Size = UDim2.new(0, 34, 0, 30)
+		renameCurrentBtn.Position = UDim2.new(1, -72, 0, 1)
+		dlMp3Btn.Size = UDim2.new(0, 60, 0, 30)
+		dlMp3Btn.Position = UDim2.new(1, -128, 0, 34)
+		dlMp4Btn.Size = UDim2.new(0, 60, 0, 30)
+		dlMp4Btn.Position = UDim2.new(1, -64, 0, 34)
+		videoHolder.Size = UDim2.new(1, -4, 0, mediaH - 4)
+	else
+		npTitle.Size = UDim2.new(1, -168, 0, 36)
+		npTitle.Position = UDim2.new(0, 92, 0, 2)
+		npAuthor.Visible = true
+		npAuthor.Size = UDim2.new(1, -168, 0, 16)
+		npAuthor.Position = UDim2.new(0, 92, 0, 40)
+		statusDot.Position = UDim2.new(0, 94, 0, 62)
+		statusLbl.Size = UDim2.new(1, -250, 0, 16)
+		statusLbl.Position = UDim2.new(0, 108, 0, 58)
+		favCurrentBtn.Size = UDim2.new(0, 38, 0, 34)
+		favCurrentBtn.Position = UDim2.new(1, -40, 0, 2)
+		renameCurrentBtn.Size = UDim2.new(0, 38, 0, 34)
+		renameCurrentBtn.Position = UDim2.new(1, -82, 0, 2)
+		dlMp3Btn.Size = UDim2.new(0, 66, 0, 34)
+		dlMp3Btn.Position = UDim2.new(1, -140, 0, 40)
+		dlMp4Btn.Size = UDim2.new(0, 66, 0, 34)
+		dlMp4Btn.Position = UDim2.new(1, -70, 0, 40)
+		videoHolder.Size = UDim2.new(1, -4, 0, 166)
+	end
+	local baseY = 8 + mediaH
+	progressSlider.bar.Size = UDim2.new(1, -24, 0, progH)
+	progressSlider.bar.Position = UDim2.new(0, 12, 0, baseY)
+	timeCurLbl.Position = UDim2.new(0, 12, 0, baseY + tOff)
+	timeTotLbl.Position = UDim2.new(1, -82, 0, baseY + tOff)
+	controlsRow.Size = UDim2.new(1, -24, 0, ctrlH)
+	controlsRow.Position = UDim2.new(0, 12, 0, baseY + cOff)
+	playBtn.Size = UDim2.new(0, playW, 0, playH)
+	playBtn.Position = UDim2.new(0.5, -playW / 2, 0, 0)
+	prevBtn.Size = UDim2.new(0.15, -4, 0, btnH)
+	prevBtn.Position = UDim2.new(0.17, 0, 0, 2)
+	nextBtn.Size = UDim2.new(0.15, -4, 0, btnH)
+	nextBtn.Position = UDim2.new(0.68, 0, 0, 2)
+	stopBtn.Size = UDim2.new(0.13, -2, 0, btnH)
+	stopBtn.Position = UDim2.new(0.86, 0, 0, 2)
+	loopBtn.Size = UDim2.new(0.15, -4, 0, btnH)
+	loopBtn.Position = UDim2.new(0, 2, 0, 2)
+	volLbl.Position = UDim2.new(0, 12, 0, baseY + vOff)
+	volumeSlider.bar.Position = UDim2.new(0, 46, 0, baseY + vOff - 6)
+	volPctLbl.Position = UDim2.new(1, -56, 0, baseY + vOff)
+	if mode == "short" then
+		card.Position = UDim2.new(0, 10, 0, 62)
+		card.Size = UDim2.new(0.46, -14, 1, -80)
+		bottom.Position = UDim2.new(0.46, 6, 0, 62)
+		bottom.Size = UDim2.new(0.54, -16, 1, -80)
+	else
+		local cardH = baseY + extraH
+		card.Position = UDim2.new(0, 10, 0, 62)
+		card.Size = UDim2.new(1, -20, 0, cardH)
+		bottom.Position = UDim2.new(0, 10, 0, 62 + cardH + 8)
+		bottom.Size = UDim2.new(1, -20, 1, -(62 + cardH + 18))
+	end
+end
+
+-- ===================== Audio =====================
+local sound = Instance.new("Sound")
+sound.Name = "TokitoSound"
+sound.Volume = State.volume
+sound.Parent = gui
+
+-- ===================== Muteo del juego (solo tu musica) =====================
+-- Al activarlo se pone Volume=0 a todo Sound/VideoFrame del juego
+-- (guardando su volumen original), a los que aparezcan despues y a los
+-- que el juego intente re-subir. Tu Sound/VideoFrame nunca se toca
+-- (son hijos de esta GUI). Al desactivarlo se restaura cada volumen.
+-- Todo en un do/muteApi: no consume locales del chunk principal.
+do
+local mutedVolumes = {}
+local mutedConns = {}
+local muteGameConn = nil
+local lastMuteTick = 0
+local function isOwnMedia(inst)
+	if inst == sound then return true end
+	local ok, vf = pcall(function() return videoFrame end)
+	if ok and inst == vf then return true end
+	local p = inst
+	while p do
+		if p == gui then return true end
+		p = p.Parent
+	end
+	return false
+end
+local function muteOne(inst)
+	if not State.muteGame or not inst then return end
+	if not (inst:IsA("Sound") or inst:IsA("VideoFrame")) then return end
+	if isOwnMedia(inst) then return end
+	if mutedVolumes[inst] == nil then
+		local ok, v = pcall(function() return inst.Volume end)
+		mutedVolumes[inst] = (ok and tonumber(v)) or 1
+		local cok, conn = pcall(function()
+			return inst:GetPropertyChangedSignal("Volume"):Connect(function()
+				if State.muteGame then
+					local ok2, v2 = pcall(function() return inst.Volume end)
+					if ok2 and v2 ~= 0 then pcall(function() inst.Volume = 0 end) end
+				end
+			end)
+		end)
+		if cok then mutedConns[inst] = conn end
+	end
+	pcall(function() inst.Volume = 0 end)
+end
+muteApi.tick = function(t)
+	if not State.muteGame then return end
+	if t - lastMuteTick < 2 then return end
+	lastMuteTick = t
+	local dead = {}
+	for inst in pairs(mutedVolumes) do
+		local parent = nil
+		pcall(function() parent = inst.Parent end)
+		if not parent then
+			dead[#dead + 1] = inst
+		else
+			pcall(function() inst.Volume = 0 end)
+		end
+	end
+	for _, inst in ipairs(dead) do
+		mutedVolumes[inst] = nil
+		local c = mutedConns[inst]
+		mutedConns[inst] = nil
+		if c then pcall(function() c:Disconnect() end) end
+	end
+end
+muteApi.refresh = function()
+	if not muteBtn then return end
+	muteBtn.Text = State.muteGame and "🔇" or "🔊"
+	muteBtn.TextColor3 = State.muteGame and C.rose or C.cyan
+	muteBtn.BackgroundColor3 = State.muteGame and Color3.fromRGB(60, 18, 32) or C.panel2
+	local st = muteBtn:FindFirstChildOfClass("UIStroke")
+	if st then
+		st.Transparency = State.muteGame and 0.05 or 0.35
+		st.Color = State.muteGame and C.rose or C.blue
+	end
+end
+muteApi.set = function(on, silent)
+	State.muteGame = on == true
+	config.muteGame = State.muteGame
+	saveConfig()
+	if muteApi.refresh then muteApi.refresh() end
+	if State.muteGame then
+		if not muteGameConn then
+			muteGameConn = game.DescendantAdded:Connect(function(inst) muteOne(inst) end)
+		end
+		for _, inst in ipairs(game:GetDescendants()) do
+			muteOne(inst)
+		end
+		if not silent then
+			showToast("Juego silenciado: solo se escucha tu musica.", "ok")
+			setStatus("Solo tu musica (juego muteado)", C.amber)
+		end
+	else
+		if muteGameConn then
+			pcall(function() muteGameConn:Disconnect() end)
+			muteGameConn = nil
+		end
+		for _, c in pairs(mutedConns) do pcall(function() c:Disconnect() end) end
+		mutedConns = {}
+		for inst, v in pairs(mutedVolumes) do
+			pcall(function() inst.Volume = v end)
+		end
+		mutedVolumes = {}
+		if not silent then
+			showToast("Sonido del juego activado.", "ok")
+			setStatus("Sonido del juego activado", C.cyan)
+		end
+	end
+end
+muteApi.toggle = function()
+	muteApi.set(not State.muteGame)
+end
+muteApi.refresh()
+end -- do muteo del juego
+
+local function mediaObject()
+	return State.mediaObj
+end
+local function getPosLen()
+	local o = mediaObject()
+	if not o then return 0, 0 end
+	local okP, p = pcall(function() return o.TimePosition end)
+	local okL, l = pcall(function() return o.TimeLength end)
+	return (okP and tonumber(p)) or 0, (okL and tonumber(l)) or 0
+end
+local function isMediaPlaying()
+	local o = mediaObject()
+	if not o then return false end
+	local ok, v = pcall(function() return o.IsPlaying end)
+	if ok and type(v) == "boolean" then return v end
+	local ok2, v2 = pcall(function() return o.Playing end)
+	return ok2 and v2 == true
+end
+
+local statusSeq = 0
+local statusErrorAt = 0
+local statusErrorSeq = -1
+local function setStatus(text, color)
+	statusSeq = statusSeq + 1
+	local mySeq = statusSeq
+	statusLbl.Text = text
+	statusDot.BackgroundColor3 = color or C.cyan
+	if color == C.rose then
+		statusErrorAt = os.clock() + 5
+		statusErrorSeq = mySeq
+	end
+end
+
+local function updatePlayIcon()
+	playBtn.Text = isMediaPlaying() and "||" or "▶"
+end
+
+local function stopMedia(clearTrack)
+	local o = mediaObject()
+	if o then
+		pcall(function() o:Stop() end)
+	end
+	State.mediaObj = nil
+	State.isVideo = false
+	videoHolder.Visible = false
+	coverFrame.Visible = true
+	videoFrame.Video = ""
+	sound.SoundId = ""
+	progressSlider.setFraction(0)
+	timeCurLbl.Text = "00:00"
+	timeTotLbl.Text = "00:00"
+	updatePlayIcon()
+	layoutCard()
+	if clearTrack then
+		State.track = nil
+		npTitle.Text = "Nada sonando todavía"
+		npAuthor.Text = "Busca una canción y toca ▶ en un resultado"
+		coverImg.Image = ""
+		favCurrentBtn.Visible = false
+		renameCurrentBtn.Visible = false
+		dlMp3Btn.Visible = false
+		dlMp4Btn.Visible = false
+		setStatus("Listo", C.dim)
+	end
+end
+
+local function refreshNowPlayingButtons()
+	local t = State.track
+	if not t then
+		favCurrentBtn.Visible = false
+		renameCurrentBtn.Visible = false
+		dlMp3Btn.Visible = false
+		dlMp4Btn.Visible = false
+		return
+	end
+	favCurrentBtn.Visible = true
+	renameCurrentBtn.Visible = true
+	favCurrentBtn.TextColor3 = isFavorite(t.id) and C.rose or C.dim
+	local isLocalTrack = t.kind == "local" or t.kind == "roblox"
+	dlMp3Btn.Visible = not isLocalTrack
+	dlMp4Btn.Visible = not isLocalTrack
+end
+
+local function playTrack(track, queueList, queueIdx)
+	if not track then return false end
+	if queueList then
+		State.queue = queueList
+		State.queueIndex = queueIdx or 1
+	else
+		-- buscar en la cola actual
+		State.queueIndex = 0
+		for i, q in ipairs(State.queue) do
+			if q.id == track.id and q.kind == track.kind then
+				State.queueIndex = i
+				break
+			end
+		end
+		if State.queueIndex == 0 then
+			State.queue = { track }
+			State.queueIndex = 1
+		end
+	end
+
+	stopMedia(false)
+	State.track = track
+	State.endedLock = false
+	npTitle.Text = tostring(track.title or track.id or "Sin título")
+	npAuthor.Text = tostring(track.author or "")
+	coverImg.Image = track.thumb or ""
+	if track.thumb and track.thumb ~= "" then
+		loadThumbAsync(track.id, track.thumb, function(asset)
+			pcall(function() coverImg.Image = asset end)
+		end)
+	end
+	refreshNowPlayingButtons()
+
+	local played = false
+	if track.kind == "video" then
+		local path = track.path or findVideoFile(track.id)
+		if not path or not fs.exists(path) then
+			showToast("Ese video aún no está descargado. Toca DESCARGAR en su fila.", "error")
+			setStatus("Video no descargado", C.rose)
+			return false
+		end
+		if not getcustomasset then
+			showToast("Este executor no tiene getcustomasset(): no puede reproducir archivos locales.", "error")
+			return false
+		end
+		local ok, asset = pcall(getcustomasset, path)
+		if not ok or not asset then
+			showToast("No se pudo cargar el video: " .. tostring(asset), "error")
+			return false
+		end
+		State.isVideo = true
+		videoHolder.Visible = true
+		coverFrame.Visible = false
+		videoFrame.Looped = State.loop
+		videoFrame.Volume = State.volume
+		videoFrame.Video = asset
+		State.mediaObj = videoFrame
+		pcall(function() videoFrame:Play() end)
+		played = true
+	elseif track.kind == "roblox" then
+		State.isVideo = false
+		sound.Looped = State.loop
+		sound.Volume = State.volume
+		sound.SoundId = "rbxassetid://" .. tostring(track.id)
+		State.mediaObj = sound
+		sound:Play()
+		played = true
+	else
+		local path = track.path
+		if track.kind ~= "local" then
+			path = audioPath(track.id)
+		end
+		if not path or not fs.exists(path) then
+			showToast("Esa canción aún no está descargada. Toca DESCARGAR en su fila.", "error")
+			setStatus("Canción no descargada", C.rose)
+			return false
+		end
+		if not getcustomasset then
+			showToast("Este executor no tiene getcustomasset(): no puede reproducir archivos locales.", "error")
+			return false
+		end
+		local ok, asset = pcall(getcustomasset, path)
+		if not ok or not asset then
+			showToast("No se pudo cargar el audio: " .. tostring(asset), "error")
+			return false
+		end
+		State.isVideo = false
+		sound.Looped = State.loop
+		sound.Volume = State.volume
+		sound.SoundId = asset
+		State.mediaObj = sound
+		sound:Play()
+		played = true
+	end
+
+	layoutCard()
+	updatePlayIcon()
+	if played then
+		setStatus(State.isVideo and "Reproduciendo video" or "Reproduciendo", C.green)
+	end
+
+	-- Esperar duración real; si sigue en 0, el archivo/asset no cargo.
+	local thisTrack = track
+	task.spawn(function()
+		local waited = 0
+		while waited < 6 do
+			task.wait(0.15)
+			waited = waited + 0.15
+			if State.track ~= thisTrack then return end
+			local _, len = getPosLen()
+			if len > 0 then
+				timeTotLbl.Text = fmtTime(len)
+				return
+			end
+		end
+		if State.track == thisTrack and mediaObject() then
+			setStatus("No cargó el audio (¿formato no compatible?)", C.rose)
+			showToast("No se pudo reproducir: el archivo no cargó. Puede ser formato no compatible con Android.", "error")
+		end
+	end)
+	return played
+end
+
+local function playAdjacent(delta)
+	if #State.queue == 0 then
+		showToast("No hay cola de reproducción. Busca algo primero.", "info")
+		return
+	end
+	local idx = State.queueIndex
+	if idx < 1 then idx = 1 end
+	idx = idx + delta
+	if idx < 1 then idx = #State.queue end
+	if idx > #State.queue then idx = 1 end
+	State.queueIndex = idx
+	playTrack(State.queue[idx], State.queue, idx)
+end
+
+-- ===================== Red: busqueda y descarga =====================
+local function trackFromSearch(r)
+	if type(r) ~= "table" then return nil end
+	local id = sanitizeId(r.id)
+	if id == "" then return nil end
+	local dur = r.duration
+	if type(dur) == "number" then dur = fmtTime(dur) end
+	return {
+		id = id,
+		title = (config.customTitles and config.customTitles["id:" .. id]) or tostring(r.name or r.title or id),
+		author = tostring(r.author or ""),
+		thumb = r.thumbnail or "",
+		duration = dur and tostring(dur) or "",
+		kind = "audio",
+	}
+end
+
+local function searchYouTube(query)
+	local url = YMP_BASE .. "/search/youtube/free/" .. HttpService:UrlEncode(query)
+	local decoded, status, errDetail, raw = httpGetJson(url, baseHeaders(), 2)
+	if not decoded then
+		local rawLower = type(raw) == "string" and raw:lower() or ""
+		if rawLower:find("too many requests", 1, true) then
+			return nil, "El servidor esta ocupado ahora mismo. Espera unos segundos e intentalo de nuevo."
+		end
+		if rawLower:find("no results", 1, true) then
+			return {}, nil
+		end
+		if type(raw) == "string" and raw:find('"results"', 1, true) then
+			local fb = parseSearchResultsFallback(raw)
+			if fb and #fb > 0 then
+				local outFb = {}
+				for _, r in ipairs(fb) do
+					local t = trackFromSearch(r)
+					if t then outFb[#outFb + 1] = t end
+				end
+				if #outFb > 0 then return outFb, nil end
+			end
+		end
+		if status and status >= 500 then
+			return nil, "El servidor de busqueda respondio HTTP " .. tostring(status) .. ". Intentalo de nuevo en unos segundos."
+		end
+		if status then
+			return nil, "Busqueda no disponible (HTTP " .. tostring(status) .. "). " .. tostring(errDetail or "")
+		end
+		return nil, "Sin conexion con el servidor de busqueda. " .. tostring(errDetail or "Revisa tu internet.")
+	end
+	if type(decoded.results) ~= "table" then
+		return {}, nil
+	end
+	local out = {}
+	for _, r in ipairs(decoded.results) do
+		local t = trackFromSearch(r)
+		if t then out[#out + 1] = t end
+	end
+	return out, nil
+end
+
+local function fetchInfo(trackId)
+	local url = YMP_BASE .. "/info?url=" .. HttpService:UrlEncode("https://youtu.be/" .. trackId)
+	local decoded = httpGetJson(url, baseHeaders(), 1)
+	if not decoded then return nil end
+	return {
+		id = trackId,
+		title = (config.customTitles and config.customTitles["id:" .. tostring(trackId)]) or tostring(decoded.Name or trackId),
+		author = tostring(decoded.Author or ""),
+		thumb = decoded.Thumbnail or "",
+		duration = "",
+		kind = "audio",
+	}
+end
+
+-- Token PoW (savenow.to)
+local powToken = nil
+local powExpires = 0
+local function saveHeaders(token, isJson)
+	local h = baseHeaders({
+		["Referer"] = "https://en.loader.to/",
+		["Origin"] = "https://en.loader.to",
+		["sec-ch-ua-mobile"] = "?1",
+		["sec-ch-ua-platform"] = '"Android"',
+	})
+	if isJson then h["Content-Type"] = "application/json" end
+	if token then h["Authorization"] = "Bearer " .. token end
+	return h
+end
+
+local function fetchPowToken(force)
+	local now = os.time()
+	if not force and powToken and now < powExpires - 30 then
+		return powToken, nil
+	end
+	local body, status, err = httpCall({ Url = SAVE_BASE .. "/api/pow/challenge", Method = "GET", Headers = saveHeaders(nil, false) })
+	if not body then
+		return nil, "No se pudo contactar el servidor de descarga (PoW). " .. tostring(err or "")
+	end
+	local ok, ch = pcall(function() return HttpService:JSONDecode(body) end)
+	if not ok or type(ch) ~= "table" then
+		return nil, "Respuesta invalida del servidor de descarga (HTTP " .. tostring(status) .. ")"
+	end
+	if not ch.salt or not ch.difficulty or not ch.signature then
+		return nil, "El servidor de descarga no entrego el desafio PoW."
+	end
+	local nonce = powSolve(tostring(ch.salt), tonumber(ch.difficulty) or 3)
+	if not nonce then
+		return nil, "Se agoto el tiempo resolviendo la prueba PoW del servidor."
+	end
+	local payload = HttpService:JSONEncode({
+		salt = ch.salt,
+		difficulty = ch.difficulty,
+		expires_at = ch.expires_at,
+		signature = ch.signature,
+		nonce = nonce,
+	})
+	local vBody, vStatus, vErr = httpCall({ Url = SAVE_BASE .. "/api/pow/verify", Method = "POST", Headers = saveHeaders(nil, true), Body = payload })
+	if not vBody then
+		return nil, "El servidor de descarga rechazo la verificacion PoW. " .. tostring(vErr or ("HTTP " .. tostring(vStatus)))
+	end
+	local ok2, ver = pcall(function() return HttpService:JSONDecode(vBody) end)
+	if not ok2 or type(ver) ~= "table" or ver.success ~= true or type(ver.token) ~= "string" then
+		local msg = (ok2 and ver and (ver.message or ver.text)) or ("HTTP " .. tostring(vStatus))
+		return nil, "Verificacion PoW rechazada por el servidor: " .. tostring(msg)
+	end
+	powToken = ver.token
+	powExpires = tonumber(ver.expires_at) or tonumber(ch.expires_at) or (os.time() + 300)
+	return powToken, nil
+end
+
+local function decodeJsonBody(body)
+	if type(body) ~= "string" then return nil end
+	local ok, d = pcall(function() return HttpService:JSONDecode(body) end)
+	if ok and type(d) == "table" then return d end
+	return nil
+end
+
+-- Crea la descarga en savenow y devuelve lista de URLs directas.
+-- Un intento: crear + poll. Devuelve urls|nil, err|nil, authFail(bool)
+local function attemptDownload(videoId, format, token, onProgress)
+	local dlUrl = SAVE_BASE .. "/api/v2/download?format=" .. HttpService:UrlEncode(format)
+		.. "&url=" .. HttpService:UrlEncode("https://youtu.be/" .. videoId)
+		.. "&apikey=" .. SAVE_APIKEY
+	local body, status, err = httpCall({ Url = dlUrl, Method = "GET", Headers = saveHeaders(token, false) })
+	if not body then
+		return nil, "El servidor de descarga no respondio. " .. tostring(err or ""), false
+	end
+	local data = decodeJsonBody(body)
+	if not data then
+		return nil, "Respuesta invalida del servidor de descarga (HTTP " .. tostring(status) .. ")", false
+	end
+	if data.success == false or (status and status >= 400) then
+		local msg = tostring(data.message or data.text or ("HTTP " .. tostring(status)))
+		return nil, "El servidor rechazo la descarga: " .. msg, true
+	end
+	if type(data.progress_url) ~= "string" then
+		return nil, "El servidor no entrego el enlace de progreso de la descarga.", false
+	end
+	if onProgress then onProgress(5) end
+	local deadline = os.clock() + 90
+	while os.clock() < deadline do
+		task.wait(2)
+		local pBody, pStatus = httpCall({ Url = data.progress_url, Method = "GET", Headers = saveHeaders(token, false) })
+		if pStatus and pStatus >= 400 then
+			return nil, "El servidor corto el progreso de la descarga (HTTP " .. tostring(pStatus) .. ")", true
+		end
+		local p = decodeJsonBody(pBody)
+		if p and type(p.progress) == "number" then
+			if onProgress then onProgress(math.clamp(math.floor(p.progress / 10), 0, 100)) end
+			if p.progress >= 1000 then
+				local urls = {}
+				if type(p.download_url) == "string" and p.download_url ~= "" then
+					urls[#urls + 1] = p.download_url
+				end
+				if type(p.alternative_download_urls) == "table" then
+					for _, alt in ipairs(p.alternative_download_urls) do
+						if #urls >= 4 then break end
+						if type(alt) == "table" and type(alt.url) == "string" and alt.url ~= p.download_url then
+							urls[#urls + 1] = alt.url
+						elseif type(alt) == "string" and alt ~= p.download_url then
+							urls[#urls + 1] = alt
+						end
+					end
+				end
+				if #urls > 0 then
+					return urls, nil, false
+				end
+				return nil, tostring(p.text or p.message or "El servidor termino sin entregar el archivo (los directos/livestreams no se pueden descargar)."), false
+			end
+		end
+	end
+	return nil, "Tiempo agotado esperando al servidor de descarga (90 s). Intenta de nuevo.", false
+end
+
+local function createDownloadUrls(videoId, format, onProgress)
+	local token, tokErr = fetchPowToken(false)
+	if not token then
+		return nil, tokErr
+	end
+	local urls, err1, authFail = attemptDownload(videoId, format, token, onProgress)
+	if urls then return urls, nil end
+	if not authFail then
+		return nil, err1
+	end
+	-- Token caducado/rechazado: uno nuevo y un solo reintento.
+	powToken = nil
+	local token2, tokErr2 = fetchPowToken(true)
+	if not token2 then
+		return nil, tokErr2
+	end
+	local urls2, err2 = attemptDownload(videoId, format, token2, onProgress)
+	if urls2 then return urls2, nil end
+	return nil, err2
+end
+
+local function validateMagic(body, kind)
+	if type(body) ~= "string" or #body < 10000 then return false end
+	if kind == "video" then
+		return body:sub(5, 8) == "ftyp"
+	end
+	if body:sub(1, 3) == "ID3" then return true end
+	local b1, b2 = string.byte(body, 1, 2)
+	if b1 == 255 and b2 and band2(b2, 0xE0) == 0xE0 then return true end
+	return false
+end
+
+local function downloadToFile(urls, destPath, kind)
+	local lastErr = "sin enlaces de descarga"
+	for _, u in ipairs(urls) do
+		local body, status, err = httpCall({ Url = u, Method = "GET", Headers = baseHeaders() })
+		if body and validateMagic(body, kind) then
+			local wok, werr = fs.write(destPath, body)
+			if not wok then
+				return false, "No se pudo guardar el archivo: " .. tostring(werr)
+			end
+			if fs.exists(destPath) and fs.size(destPath) >= 10000 then
+				return true, nil
+			end
+			lastErr = "El archivo guardado no se verifico en disco."
+		else
+			local head = type(body) == "string" and body:sub(1, 60) or ""
+			if head:lower():find("<!doctype") or head:lower():find("<html") or head:sub(1, 1) == "{" then
+				lastErr = "El enlace devolvió una página de error en vez del archivo (HTTP " .. tostring(status) .. ")"
+			else
+				lastErr = "Descarga invalida o corrupta (HTTP " .. tostring(status) .. ")" .. (err and (": " .. tostring(err)) or "")
+			end
+		end
+	end
+	return false, lastErr
+end
+
+local function startDownloadAndPlay(track, kind, queueList, queueIdx)
+	if not track or not track.id then return end
+	local key = kind .. ":" .. track.id
+	if State.downloadingKey then
+		if State.downloadingKey == key then
+			showToast("Esa descarga ya está en curso.", "info")
+		else
+			showToast("Espera a que termine la descarga actual.", "info")
+		end
+		return
+	end
+	-- ya descargado?
+	local existing = nil
+	if kind == "video" then
+		existing = findVideoFile(track.id)
+	else
+		local p = audioPath(track.id)
+		if fs.exists(p) and fs.size(p) >= 10000 then existing = p end
+	end
+	if existing then
+		local t = { id = track.id, title = track.title, author = track.author, thumb = track.thumb, duration = track.duration, kind = kind == "video" and "video" or "audio" }
+		playTrack(t, queueList, queueIdx)
+		return
+	end
+
+	State.downloadingKey = key
+	if State.track and State.track.id == track.id then
+		-- actualizar estado solo si es el actual
+	end
+	setStatus("Preparando descarga…", C.cyan)
+	task.spawn(function()
+		local fmt = kind == "video" and "360" or "mp3"
+		local urls, err1 = createDownloadUrls(track.id, fmt, function(pct)
+			setStatus("Descargando… " .. tostring(pct) .. "%", C.cyan)
+		end)
+		if not urls then
+			State.downloadingKey = nil
+			setStatus("Error de descarga", C.rose)
+			showToast("No se pudo descargar: " .. tostring(err1 or "error del servidor"), "error")
+			return
+		end
+		setStatus("Descargando archivo…", C.cyan)
+		local dest = kind == "video" and videoPathMp4(track.id) or audioPath(track.id)
+		local ok, err2 = downloadToFile(urls, dest, kind)
+		State.downloadingKey = nil
+		if not ok then
+			setStatus("Error de descarga", C.rose)
+			showToast("No se pudo descargar: " .. tostring(err2 or "error desconocido"), "error")
+			return
+		end
+		showToast("Descargado: " .. tostring(track.title), "ok")
+		setStatus("Listo", C.green)
+		renderCurrentList()
+		local t = { id = track.id, title = track.title, author = track.author, thumb = track.thumb, duration = track.duration, kind = kind == "video" and "video" or "audio", path = dest }
+		-- conservar posicion en cola si venia de una lista
+		if queueList and queueIdx then
+			playTrack(t, queueList, queueIdx)
+		else
+			playTrack(t)
+		end
+	end)
+end
+
+-- ===================== Renombrar canciones =====================
+-- Todo en un do (solo openRenameDialog sale al chunk principal) para
+-- respetar el limite de 200 locales/main function de Luau y Lua.
+local openRenameDialog
+do
+local function renameKeyFor(track)
+	if track and track.kind == "local" and track.path then
+		return "path:" .. tostring(track.path)
+	end
+	return "id:" .. tostring(track and track.id or "")
+end
+local function sanitizeRename(raw)
+	local name = tostring(raw or ""):match("^%s*(.-)%s*$") or ""
+	name = name:gsub("[\1-\31]", "")
+	name = name:gsub("[/\\:*?\"<>|]", "")
+	name = name:match("^%s*(.-)%s*$") or ""
+	local base, ext = name:match("^(.-)%.([^%.]+)$")
+	if base and base ~= "" and ext then
+		local e = ext:lower()
+		if e == "mp3" or e == "mp4" or e == "webm" or e == "ogg" or e == "wav" then
+			name = base:match("^%s*(.-)%s*$") or base
+		end
+	end
+	if #name > 80 then name = name:sub(1, 80) end
+	name = name:match("^%s*(.-)%s*$") or ""
+	if name == "" or name == "." or name == ".." then return nil end
+	return name
+end
+local function applyRename(track, rawName)
+	if not track then return false end
+	local newName = sanitizeRename(rawName)
+	if not newName then
+		showToast("Escribe un nombre valido para la cancion.", "error")
+		return false
+	end
+	config.customTitles = config.customTitles or {}
+	local oldId, oldPath, oldKind = track.id, track.path, track.kind
+	local oldKey = renameKeyFor(track)
+	local currentShown = displayTitle(track)
+		:gsub("%.[Mm][Pp]3$", "")
+		:gsub("%.[Mm][Pp]4$", "")
+		:gsub("%.[Ww][Ee][Bb][Mm]$", "")
+		:gsub("%.[Oo][Gg][Gg]$", "")
+		:gsub("%.[Ww][Aa][Vv]$", "")
+	if newName == currentShown then return true end
+
+	-- Archivos fisicos asociados a esta pista (si ya estan descargados).
+	local files, seen = {}, {}
+	local function addFile(path)
+		if path and fs.exists(path) and not seen[path] then
+			seen[path] = true
+			files[#files + 1] = path
+		end
+	end
+	addFile(oldPath)
+	if oldKind == "audio" or oldKind == "video" then
+		addFile(audioPath(oldId))
+		addFile(findVideoFile(oldId))
+	end
+	local fileRenames = {}
+	for _, old in ipairs(files) do
+		local folder = old:match("^(.*)/[^/]+$") or ROOT
+		local ext = old:match("%.([^%.]+)$") or ""
+		local newPath = folder .. "/" .. newName .. (ext ~= "" and ("." .. ext) or "")
+		if newPath ~= old then
+			if fs.exists(newPath) then
+				showToast("Ya existe un archivo llamado \"" .. newName .. "\". Elige otro nombre.", "error")
+				return false
+			end
+			fileRenames[#fileRenames + 1] = { old = old, new = newPath }
+		end
+	end
+
+	-- Renombrado fisico, con rollback si algun archivo falla.
+	local doneRenames = {}
+	local physOk, physErr = true, nil
+	for _, r in ipairs(fileRenames) do
+		local ok, err = fs.rename(r.old, r.new)
+		if ok then
+			doneRenames[#doneRenames + 1] = r
+		else
+			physOk, physErr = false, err
+			break
+		end
+	end
+	if not physOk then
+		for i = #doneRenames, 1, -1 do
+			fs.rename(doneRenames[i].new, doneRenames[i].old)
+		end
+	end
+
+	-- Titulo visible (persistido) y, si el renombrado fisico salio bien,
+	-- ruta personalizada para que MP3/MP4 sigan encontrando el archivo.
+	if oldKind == "local" then
+		local newPathForTrack = nil
+		if physOk then
+			for _, r in ipairs(fileRenames) do
+				if r.old == oldPath then newPathForTrack = r.new end
+			end
+		end
+		if newPathForTrack then
+			config.customTitles["path:" .. newPathForTrack] = newName
+			if oldKey ~= "path:" .. newPathForTrack then config.customTitles[oldKey] = nil end
+		else
+			config.customTitles[oldKey] = newName
+		end
+	else
+		config.customTitles[oldKey] = newName
+		if (oldKind == "audio" or oldKind == "video") and physOk then
+			fs.customPathMap[tostring(oldId)] = newName
+		end
+	end
+
+	local function matches(t)
+		if not t then return false end
+		if oldKind == "local" then
+			if t.path and oldPath then return t.path == oldPath end
+			return t.kind == "local" and t.id == oldId
+		end
+		return tostring(t.id) == tostring(oldId)
+	end
+	local function applyTo(t)
+		if not matches(t) then return end
+		t.title = newName
+		if physOk and t.path then
+			for _, r in ipairs(fileRenames) do
+				if r.old == t.path then t.path = r.new break end
+			end
+		end
+	end
+	local currentMatches = matches(State.track)
+	applyTo(track)
+	applyTo(State.track)
+	for _, t in ipairs(State.queue) do applyTo(t) end
+	for _, t in ipairs(State.lastResults) do applyTo(t) end
+	for _, t in ipairs(State.favorites) do applyTo(t) end
+	if State.library then
+		for _, t in ipairs(State.library) do applyTo(t) end
+	end
+	if State.track and currentMatches then
+		npTitle.Text = newName
+	end
+
+	saveConfig()
+	if not physOk and #fileRenames > 0 then
+		showToast("Nombre visible actualizado, pero no se pudo renombrar el archivo en disco: " .. tostring(physErr), "warn")
+	else
+		showToast("Renombrado a \"" .. newName .. "\"", "ok")
+	end
+	renderCurrentList()
+	return true
+end
+
+-- Dialogo modal de renombrado (una sola instancia, reutilizada).
+local renameBackdrop = Instance.new("TextButton")
+renameBackdrop.Name = "RenameBackdrop"
+renameBackdrop.Size = UDim2.new(1, 0, 1, 0)
+renameBackdrop.BackgroundColor3 = Color3.fromRGB(0, 0, 0)
+renameBackdrop.BackgroundTransparency = 0.45
+renameBackdrop.BorderSizePixel = 0
+renameBackdrop.AutoButtonColor = false
+renameBackdrop.Text = ""
+renameBackdrop.Visible = false
+renameBackdrop.ZIndex = 9000
+renameBackdrop.Parent = gui
+
+local renamePanel = Instance.new("Frame")
+renamePanel.Name = "RenamePanel"
+renamePanel.AnchorPoint = Vector2.new(0.5, 0.5)
+renamePanel.Position = UDim2.new(0.5, 0, 0.5, 0)
+renamePanel.Size = UDim2.new(0.92, 0, 0, 176)
+renamePanel.BackgroundColor3 = C.panel
+renamePanel.BackgroundTransparency = 0.05
+renamePanel.BorderSizePixel = 0
+renamePanel.Active = true
+renamePanel.ZIndex = 9001
+renamePanel.Parent = renameBackdrop
+corner(renamePanel, 16)
+neonStroke(renamePanel, 2, 0.05)
+local renamePanelConstraint = Instance.new("UISizeConstraint")
+renamePanelConstraint.MaxSize = Vector2.new(380, 176)
+renamePanelConstraint.Parent = renamePanel
+
+local renameTitleLbl = label(renamePanel, "Renombrar cancion", 15, C.text, Enum.Font.GothamBlack)
+renameTitleLbl.Size = UDim2.new(1, -24, 0, 22)
+renameTitleLbl.Position = UDim2.new(0, 14, 0, 12)
+renameTitleLbl.ZIndex = 9002
+local renameCurrentLbl = label(renamePanel, "", 11, C.sub, Enum.Font.GothamMedium)
+renameCurrentLbl.Size = UDim2.new(1, -24, 0, 16)
+renameCurrentLbl.Position = UDim2.new(0, 14, 0, 36)
+renameCurrentLbl.ZIndex = 9002
+
+local renameBox = Instance.new("TextBox")
+renameBox.Name = "RenameBox"
+renameBox.Size = UDim2.new(1, -28, 0, 42)
+renameBox.Position = UDim2.new(0, 14, 0, 58)
+renameBox.BackgroundColor3 = C.bg
+renameBox.BackgroundTransparency = 0.1
+renameBox.BorderSizePixel = 0
+renameBox.ClearTextOnFocus = false
+renameBox.PlaceholderText = "Nuevo nombre"
+renameBox.PlaceholderColor3 = C.dim
+renameBox.TextColor3 = C.text
+renameBox.Font = Enum.Font.GothamMedium
+renameBox.TextSize = 13
+renameBox.TextXAlignment = Enum.TextXAlignment.Left
+renameBox.ZIndex = 9002
+renameBox.Parent = renamePanel
+corner(renameBox, 12)
+stroke(renameBox, C.blue, 1.4, 0.3)
+local renamePad = Instance.new("UIPadding")
+renamePad.PaddingLeft = UDim.new(0, 12)
+renamePad.PaddingRight = UDim.new(0, 8)
+renamePad.Parent = renameBox
+
+local renameSaveBtn = glassButton(renamePanel, "GUARDAR", UDim2.new(0.5, -19, 0, 40), UDim2.new(0, 14, 1, -54), 12, C.cyan)
+renameSaveBtn.BackgroundColor3 = C.blueDeep
+renameSaveBtn.ZIndex = 9002
+local renameCancelBtn = glassButton(renamePanel, "CANCELAR", UDim2.new(0.5, -19, 0, 40), UDim2.new(0.5, 5, 1, -54), 12, C.sub)
+renameCancelBtn.ZIndex = 9002
+
+local pendingRenameTrack = nil
+local function closeRenameDialog()
+	renameBackdrop.Visible = false
+	pendingRenameTrack = nil
+	pcall(function() renameBox:ReleaseFocus(false) end)
+end
+openRenameDialog = function(track)
+	if not track then return end
+	pendingRenameTrack = track
+	local shown = displayTitle(track)
+	renameCurrentLbl.Text = "Actual: " .. shown
+	renameBox.Text = shown
+		:gsub("%.[Mm][Pp]3$", "")
+		:gsub("%.[Mm][Pp]4$", "")
+		:gsub("%.[Ww][Ee][Bb][Mm]$", "")
+		:gsub("%.[Oo][Gg][Gg]$", "")
+		:gsub("%.[Ww][Aa][Vv]$", "")
+	renameBackdrop.Visible = true
+	pcall(function() renameBox:CaptureFocus() end)
+end
+local function confirmRename()
+	local t = pendingRenameTrack
+	if not t then
+		closeRenameDialog()
+		return
+	end
+	if applyRename(t, renameBox.Text) then
+		closeRenameDialog()
+	end
+end
+renameSaveBtn.Activated:Connect(confirmRename)
+renameCancelBtn.Activated:Connect(closeRenameDialog)
+renameBackdrop.Activated:Connect(closeRenameDialog)
+renameBox.FocusLost:Connect(function(enter)
+	if enter then confirmRename() end
+end)
+end -- do renombrar
+
+-- ===================== Listas =====================
+local function clearList()
+	for _, ch in ipairs(listScroll:GetChildren()) do
+		if ch.Name == "Row" then ch:Destroy() end
+	end
+end
+
+local function downloadedBadge(track)
+	if track.kind == "local" then return "LOCAL" end
+	local a = fs.exists(audioPath(track.id))
+	local v = findVideoFile(track.id) ~= nil
+	if a and v then return "MP3+MP4" end
+	if a then return "MP3 ✓" end
+	if v then return "MP4 ✓" end
+	return ""
+end
+
+local function buildRow(parent, track, queueList, queueIdx, opts)
+	opts = opts or {}
+	local short = ShortMode == true
+	local rowH = short and 90 or 76
+	local row = Instance.new("Frame")
+	row.Name = "Row"
+	row.Active = false
+	row.Size = UDim2.new(1, -4, 0, rowH)
+	row.BackgroundColor3 = C.card
+	row.BackgroundTransparency = 0.12
+	row.BorderSizePixel = 0
+	row.LayoutOrder = queueIdx or 1
+	row.Parent = parent
+	corner(row, 13)
+	local rowStroke = stroke(row, isFavorite(track.id) and C.rose or C.blue, 1.2, isFavorite(track.id) and 0.15 or 0.5)
+	grad(row, Color3.fromRGB(13, 26, 52), Color3.fromRGB(8, 15, 34), 0)
+
+	local function doTapPlay()
+		if track.kind == "local" or track.kind == "roblox" then
+			playTrack(track, queueList, queueIdx)
+		elseif track.kind == "video" then
+			playTrack(track, queueList, queueIdx)
+		else
+			local p = audioPath(track.id)
+			if fs.exists(p) and fs.size(p) >= 10000 then
+				local t = { id = track.id, title = displayTitle(track), author = track.author, thumb = track.thumb, duration = track.duration, kind = "audio" }
+				playTrack(t, queueList, queueIdx)
+			else
+				-- Tocar la tarjeta NO descarga: solo marca la fila y avisa.
+				-- La descarga ocurre unicamente con el boton DESCARGAR.
+				rowStroke.Color = C.cyan
+				rowStroke.Thickness = 2.5
+				rowStroke.Transparency = 0.05
+				showToast("Toca DESCARGAR para descargar esta cancion.", "info")
+			end
+		end
+	end
+
+	-- Miniatura (cacheada; ♪ y barra de carga mientras llega)
+	local thumbSz = short and 52 or 58
+	local thumb = Instance.new("Frame")
+	thumb.Active = false
+	thumb.Size = UDim2.new(0, thumbSz, 0, thumbSz)
+	thumb.Position = UDim2.new(0, 8, 0, math.floor((rowH - thumbSz) / 2))
+	thumb.BackgroundColor3 = C.blueDeep
+	thumb.BorderSizePixel = 0
+	thumb.ClipsDescendants = true
+	thumb.Parent = row
+	corner(thumb, 10)
+	local thumbGlyph = label(thumb, "♪", 20, C.cyan, Enum.Font.GothamBlack, Enum.TextXAlignment.Center)
+	thumbGlyph.Size = UDim2.new(1, 0, 1, 0)
+	thumbGlyph.Active = false
+	local thumbImg = Instance.new("ImageLabel")
+	thumbImg.Size = UDim2.new(1, 0, 1, 0)
+	thumbImg.BackgroundTransparency = 1
+	thumbImg.BorderSizePixel = 0
+	thumbImg.ScaleType = Enum.ScaleType.Crop
+	thumbImg.Image = track.thumb or ""
+	thumbImg.ZIndex = 2
+	thumbImg.Active = false
+	thumbImg.Parent = thumb
+	local loadBar = Instance.new("Frame")
+	loadBar.Position = UDim2.new(0, 6, 1, -9)
+	loadBar.Size = UDim2.new(1, -12, 0, 3)
+	loadBar.BackgroundColor3 = C.cyan
+	loadBar.BorderSizePixel = 0
+	loadBar.ZIndex = 3
+	loadBar.Active = false
+	loadBar.Parent = thumb
+	corner(loadBar, 2)
+	local hasThumb = type(track.thumb) == "string" and track.thumb ~= ""
+	local hasCache = hasThumb and fs.exists(thumbCachePath(track.id)) and fs.size(thumbCachePath(track.id)) > 1000
+	loadBar.Visible = hasThumb and not hasCache
+	if hasThumb then
+		loadThumbAsync(track.id, track.thumb, function(asset)
+			if thumbImg.Parent then pcall(function() thumbImg.Image = asset end) end
+			if loadBar.Parent then loadBar.Visible = false end
+		end, function()
+			if loadBar.Parent then loadBar.Visible = false end
+		end)
+	end
+
+	-- Textos (titulo hasta 2 lineas, sin romper la tarjeta)
+	local textX = 8 + thumbSz + 8
+	local textW = short and UDim2.new(1, -210, 0, 30) or UDim2.new(1, -248, 0, 30)
+	local title = label(row, displayTitle(track), 12, C.text, Enum.Font.GothamBold)
+	title.Size = textW
+	title.Position = UDim2.new(0, textX, 0, short and 6 or 8)
+	title.TextWrapped = true
+	title.ZIndex = 3
+	title.Active = false
+	local subText = tostring(track.author or "")
+	local badge = downloadedBadge(track)
+	if track.duration and track.duration ~= "" then
+		subText = subText .. (subText ~= "" and " • " or "") .. tostring(track.duration)
+	end
+	if badge ~= "" then
+		subText = subText .. (subText ~= "" and " • " or "") .. badge
+	end
+	local sub = label(row, subText, 10, C.sub, Enum.Font.GothamMedium)
+	sub.Size = UDim2.new(textW.X.Scale, textW.X.Offset, 0, 14)
+	sub.Position = UDim2.new(0, textX, 0, short and 38 or 40)
+	sub.ZIndex = 3
+	sub.Active = false
+
+	local tapButtons = {}
+	local function regBtn(b)
+		b.ZIndex = 5
+		tapButtons[#tapButtons + 1] = b
+		return b
+	end
+	-- Tap real en botones de fila: Activated de Roblox salta aunque el
+	-- dedo solo pase/scrollee sobre el boton. Aqui se exige soltar
+	-- casi en el mismo sitio (<16px) y dentro del boton.
+	local function onTapButton(btn, fn)
+		local tapStart = nil
+		btn.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+				tapStart = Vector2.new(input.Position.X, input.Position.Y)
+			end
+		end)
+		btn.InputEnded:Connect(function(input)
+			if not tapStart then return end
+			if input.UserInputType ~= Enum.UserInputType.Touch and input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+				tapStart = nil
+				return
+			end
+			local dx = math.abs(input.Position.X - tapStart.X)
+			local dy = math.abs(input.Position.Y - tapStart.Y)
+			tapStart = nil
+			if dx + dy > 16 then return end
+			local bp = btn.AbsolutePosition
+			local bs = btn.AbsoluteSize
+			if input.Position.X < bp.X or input.Position.X > bp.X + bs.X
+				or input.Position.Y < bp.Y or input.Position.Y > bp.Y + bs.Y then
+				return
+			end
+			fn()
+		end)
+	end
+
+	if opts.showDelete then
+		local renameBtn = regBtn(glassButton(row, "", UDim2.new(0, 40, 0, 40), UDim2.new(1, -92, 0.5, -20), 15, C.cyan))
+		fs.makePencilIcon(renameBtn)
+		onTapButton(renameBtn, function()
+			openRenameDialog(track)
+		end)
+		local del = regBtn(glassButton(row, "×", UDim2.new(0, 40, 0, 40), UDim2.new(1, -46, 0.5, -20), 16, C.rose))
+		onTapButton(del, function()
+			if State.track and track.path and State.track.path == track.path then
+				stopMedia(true)
+			end
+			local ok, err = fs.remove(track.path)
+			if ok then
+				renderCurrentList()
+			else
+				showToast("No se pudo eliminar: " .. tostring(err), "error")
+			end
+		end)
+	else
+		local favBtn = regBtn(glassButton(row, "♥", UDim2.new(0, 34, 0, 38),
+			short and UDim2.new(1, -46, 0, 6) or UDim2.new(1, -192, 0, 6), 15, isFavorite(track.id) and C.rose or C.dim))
+		local renameBtn = regBtn(glassButton(row, "", UDim2.new(0, 34, 0, 38),
+			short and UDim2.new(1, -100, 0, 6) or UDim2.new(1, -154, 0, 6), 14, C.cyan))
+		fs.makePencilIcon(renameBtn)
+		onTapButton(renameBtn, function()
+			openRenameDialog(track)
+		end)
+		onTapButton(favBtn, function()
+			if isFavorite(track.id) then
+				for i, f in ipairs(State.favorites) do
+					if f.id == track.id then table.remove(State.favorites, i) break end
+				end
+			else
+				State.favorites[#State.favorites + 1] = {
+					id = track.id, title = displayTitle(track), author = track.author,
+					thumb = track.thumb, duration = track.duration, kind = track.kind == "video" and "video" or "audio",
+				}
+			end
+			saveConfig()
+			refreshNowPlayingButtons()
+			renderCurrentList()
+		end)
+
+		if track.kind ~= "local" and track.kind ~= "roblox" then
+			local chipY = short and (rowH - 42) or 6
+			-- Unico que descarga esta fila al tocarlo de verdad (tap sin
+			-- desplazamiento). Tocar la tarjeta o pasar el dedo NO descarga.
+			local dlBtn = regBtn(glassButton(row, "DESCARGAR", UDim2.new(0, short and 92 or 78, 0, short and 36 or 38),
+				short and UDim2.new(1, -100, 0, chipY) or UDim2.new(1, -116, 0, 6), short and 10 or 9, C.cyan))
+			dlBtn.BackgroundColor3 = C.blueDeep
+			onTapButton(dlBtn, function()
+				if track.kind == "video" then
+					startDownloadAndPlay(track, "video", queueList, queueIdx)
+				else
+					startDownloadAndPlay(track, "audio", queueList, queueIdx)
+				end
+			end)
+			if track.kind == "audio" then
+				local mp4Btn = regBtn(glassButton(row, "MP4", UDim2.new(0, short and 42 or 30, 0, short and 38 or 38),
+					short and UDim2.new(1, -146, 0, 6) or UDim2.new(1, -34, 0, 6), 9, C.cyan))
+				onTapButton(mp4Btn, function()
+					startDownloadAndPlay(track, "video", queueList, queueIdx)
+				end)
+			end
+			if not short then
+				local kindLbl = label(row, track.kind == "video" and "VIDEO" or (fs.exists(audioPath(track.id)) and "AUDIO ✓" or "AUDIO"), 9, C.dim, Enum.Font.GothamBold)
+				kindLbl.Size = UDim2.new(0, 90, 0, 12)
+				kindLbl.Position = UDim2.new(1, -140, 0, 52)
+				kindLbl.ZIndex = 4
+				kindLbl.Active = false
+			end
+		end
+	end
+
+	-- Tap sobre la tarjeta SIN bloquear el scroll tactil:
+	-- el Frame no hunde la entrada (Active=false) y distinguimos
+	-- toque (<14px) de arrastre de scroll (>=14px).
+	local tapStart = nil
+	row.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Touch or input.UserInputType == Enum.UserInputType.MouseButton1 then
+			tapStart = Vector2.new(input.Position.X, input.Position.Y)
+		end
+	end)
+	row.InputEnded:Connect(function(input)
+		if not tapStart then return end
+		if input.UserInputType ~= Enum.UserInputType.Touch and input.UserInputType ~= Enum.UserInputType.MouseButton1 then
+			tapStart = nil
+			return
+		end
+		local dx = math.abs(input.Position.X - tapStart.X)
+		local dy = math.abs(input.Position.Y - tapStart.Y)
+		tapStart = nil
+		if dx + dy > 14 then return end
+		for _, b in ipairs(tapButtons) do
+			local bp = b.AbsolutePosition
+			local bs = b.AbsoluteSize
+			if bs.X < 200 and bs.Y < 200
+				and input.Position.X >= bp.X and input.Position.X <= bp.X + bs.X
+				and input.Position.Y >= bp.Y and input.Position.Y <= bp.Y + bs.Y then
+				return
+			end
+		end
+		doTapPlay()
+	end)
+	return row
+end
+
+local function baseName(path)
+	local name = tostring(path):match("([^/\\]+)$") or tostring(path)
+	return name
+end
+local function stripExt(name)
+	return name:gsub("%.[^%.]+$", "")
+end
+
+local function collectLibrary()
+	local out = {}
+	local function addFolder(folder, kind, exts)
+		local files = fs.list(folder)
+		table.sort(files)
+		for _, f in ipairs(files) do
+			local name = baseName(f)
+			local ext = name:match("%.([^%.]+)$") or ""
+			ext = ext:lower()
+			local allowed = false
+			for _, e in ipairs(exts) do
+				if e == ext then allowed = true break end
+			end
+			if allowed then
+				local base = stripExt(name)
+				local id = base
+				local title = name
+				if folder == ROOT .. "/Musics" or folder == ROOT .. "/Videos" then
+					-- Archivo renombrado: recuperar el ID original de YouTube.
+					for origId, mappedBase in pairs(fs.customPathMap) do
+						if mappedBase == base then id = origId break end
+					end
+					local customTitle = config.customTitles and config.customTitles["id:" .. tostring(id)]
+					if customTitle then
+						title = customTitle
+					elseif id ~= base then
+						title = base
+					end
+				elseif folder == ROOT .. "/Local Audios" then
+					local customTitle = config.customTitles and config.customTitles["path:" .. tostring(f)]
+					if customTitle then title = customTitle end
+				end
+				out[#out + 1] = {
+					id = id,
+					title = title,
+					author = folder == ROOT .. "/Local Audios" and "Audio local" or (kind == "video" and "Video descargado" or "Música descargada"),
+					thumb = (folder == ROOT .. "/Musics" or folder == ROOT .. "/Videos") and ("https://i.ytimg.com/vi/" .. id .. "/hqdefault.jpg") or "",
+					duration = "",
+					kind = kind,
+					path = f,
+				}
+			end
+		end
+	end
+	addFolder(ROOT .. "/Musics", "audio", { "mp3" })
+	addFolder(ROOT .. "/Videos", "video", { "mp4", "webm" })
+	addFolder(ROOT .. "/Local Audios", "local", { "mp3", "ogg", "wav" })
+	return out
+end
+
+local function showHint(text)
+	hintLbl.Text = text
+	hintLbl.Visible = true
+end
+
+renderCurrentList = function()
+	clearList()
+	layoutBottom()
+	local scrollY = listScroll.CanvasPosition.Y
+	if State.tab == "Buscar" then
+		if #State.lastResults == 0 then
+			showHint("Escribe una canción y toca BUSCAR.\nTambién puedes pegar un enlace de YouTube (youtu.be/…)\no un ID de audio de Roblox (solo números).")
+		else
+			hintLbl.Visible = false
+			for i, t in ipairs(State.lastResults) do
+				buildRow(listScroll, t, State.lastResults, i, {})
+			end
+		end
+	elseif State.tab == "Biblioteca" then
+		local lib = collectLibrary()
+		State.library = lib
+		if #lib == 0 then
+			showHint("Tu biblioteca está vacía.\nDescarga canciones con MP3 o videos con MP4 y aparecerán aquí.\nTus descargas del reproductor anterior se conservan en la misma carpeta.")
+		else
+			hintLbl.Visible = false
+			for i, t in ipairs(lib) do
+				buildRow(listScroll, t, lib, i, { showDelete = true })
+			end
+		end
+	else -- Favoritos
+		if #State.favorites == 0 then
+			showHint("Aún no tienes favoritos.\nToca ♥ en cualquier canción para guardarla aquí.")
+		else
+			hintLbl.Visible = false
+			for i, f in ipairs(State.favorites) do
+				buildRow(listScroll, f, State.favorites, i, {})
+			end
+		end
+	end
+	pcall(function() listScroll.CanvasPosition = Vector2.new(0, scrollY) end)
+end
+
+-- ===================== Busqueda (acciones) =====================
+local searching = false
+local searchStartedAt = 0
+local function doSearch()
+	if searching then return end
+	local query = (searchBox.Text or ""):match("^%s*(.-)%s*$") or ""
+	if query == "" then
+		showToast("Escribe una canción, un enlace de YouTube o un ID de Roblox.", "info")
+		return
+	end
+	searching = true
+	searchStartedAt = os.clock()
+	setStatus("Buscando…", C.cyan)
+	task.spawn(function()
+		local okSearch, errSearch = pcall(function()
+		-- ID de Roblox (solo numeros)
+		if isDigits(query) then
+			local t = { id = query, title = "Audio de Roblox " .. query, author = "Roblox", thumb = "", duration = "", kind = "roblox" }
+			State.lastResults = { t }
+			State.tab = "Buscar"
+			renderCurrentList()
+			searching = false
+			setStatus("Audio de Roblox listo", C.green)
+			playTrack(t, State.lastResults, 1)
+			return
+		end
+		-- Enlace/ID de YouTube directo
+		local vid = extractVideoId(query)
+		if vid then
+			setStatus("Obteniendo datos del video…", C.cyan)
+			local info = fetchInfo(sanitizeId(vid))
+			local t = info or { id = sanitizeId(vid), title = vid, author = "", thumb = "https://i.ytimg.com/vi/" .. sanitizeId(vid) .. "/hqdefault.jpg", duration = "", kind = "audio" }
+			State.lastResults = { t }
+			State.tab = "Buscar"
+			renderCurrentList()
+			searching = false
+			if info then
+				setStatus("Listo: " .. tostring(t.title), C.green)
+				startDownloadAndPlay(t, "audio", State.lastResults, 1)
+			else
+				showToast("No se pudieron obtener los datos, pero prueba descargar con MP3.", "info")
+				setStatus("Toca DESCARGAR para descargar", C.cyan)
+			end
+			return
+		end
+		local results, errDetail = searchYouTube(query)
+		searching = false
+		if not results then
+			setStatus("Error de búsqueda", C.rose)
+			showToast(tostring(errDetail), "error")
+			return
+		end
+		State.lastResults = results
+		State.tab = "Buscar"
+		renderCurrentList()
+		if #results == 0 then
+			setStatus("Sin resultados", C.rose)
+			showToast("Sin resultados para \"" .. query .. "\". Prueba con otro término.", "info")
+		else
+			setStatus(tostring(#results) .. " resultados", C.green)
+		end
+		end)
+		searching = false
+		searchStartedAt = 0
+		if not okSearch then
+			setStatus("Error de búsqueda", C.rose)
+			showToast("Error en la búsqueda: " .. tostring(errSearch), "error")
+		end
+	end)
+end
+
+searchBtn.Activated:Connect(doSearch)
+searchBox.FocusLost:Connect(function(enter)
+	if enter then doSearch() end
+end)
+for name, b in pairs(tabButtons) do
+	b.Activated:Connect(function()
+		State.tab = name
+		renderCurrentList()
+	end)
+end
+
+-- ===================== Controles =====================
+playBtn.Activated:Connect(function()
+	local o = mediaObject()
+	if not o then
+		if State.track then
+			playTrack(State.track, State.queue, State.queueIndex)
+		else
+			showToast("Nada que reproducir. Busca una canción primero.", "info")
+		end
+		return
+	end
+	if isMediaPlaying() then
+		pcall(function() o:Pause() end)
+		setStatus("Pausado", C.cyan)
+	else
+		pcall(function() o:Play() end)
+		setStatus("Reproduciendo", C.green)
+	end
+	updatePlayIcon()
+end)
+nextBtn.Activated:Connect(function() playAdjacent(1) end)
+prevBtn.Activated:Connect(function()
+	local pos, _ = getPosLen()
+	if pos > 3 then
+		local o = mediaObject()
+		if o then pcall(function() o.TimePosition = 0 end) end
+		State.endedLock = false
+	else
+		playAdjacent(-1)
+	end
+end)
+stopBtn.Activated:Connect(function()
+	stopMedia(true)
+	setStatus("Detenido", C.dim)
+end)
+loopBtn.Activated:Connect(function()
+	State.loop = not State.loop
+	local o = mediaObject()
+	if o then pcall(function() o.Looped = State.loop end) end
+	loopBtn.TextColor3 = State.loop and C.cyan or C.dim
+	local s = loopBtn:FindFirstChildOfClass("UIStroke")
+	if s then s.Transparency = State.loop and 0.05 or 0.45 end
+end)
+favCurrentBtn.Activated:Connect(function()
+	local t = State.track
+	if not t then return end
+	if isFavorite(t.id) then
+		for i, f in ipairs(State.favorites) do
+			if f.id == t.id then table.remove(State.favorites, i) break end
+		end
+	else
+		State.favorites[#State.favorites + 1] = { id = t.id, title = t.title, author = t.author, thumb = t.thumb, duration = t.duration, kind = t.kind }
+	end
+	saveConfig()
+	refreshNowPlayingButtons()
+	renderCurrentList()
+end)
+renameCurrentBtn.Activated:Connect(function()
+	if State.track then openRenameDialog(State.track) end
+end)
+dlMp3Btn.Activated:Connect(function()
+	if State.track then startDownloadAndPlay(State.track, "audio") end
+end)
+dlMp4Btn.Activated:Connect(function()
+	if State.track then startDownloadAndPlay(State.track, "video") end
+end)
+-- minimizar/cerrar y burbuja ya estan conectados al crearlos (arriba)
+
+local function applyVolume(v)
+	State.volume = math.clamp(tonumber(v) or 1, 0, 1)
+	sound.Volume = State.volume
+	pcall(function() videoFrame.Volume = State.volume end)
+	volumeSlider.setFraction(State.volume)
+	volPctLbl.Text = tostring(math.floor(State.volume * 100 + 0.5)) .. "%"
+end
+
+-- Sliders: pointer
+local function bindSlider(slider, onFraction, onRelease)
+	slider.bar.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			slider.dragging = true
+			onFraction(slider.fractionFromX(input.Position.X), true)
+		end
+	end)
+	slider.bar.InputChanged:Connect(function(input)
+		if slider.dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			onFraction(slider.fractionFromX(input.Position.X), true)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if slider.dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			slider.dragging = false
+			if onRelease then onRelease(slider.fractionFromX(input.Position.X)) end
+		end
+	end)
+end
+
+local seeking = false
+bindSlider(progressSlider, function(f, isDrag)
+	seeking = isDrag
+	if isDrag then
+		progressSlider.setFraction(f)
+		local _, len = getPosLen()
+		if len > 0 then timeCurLbl.Text = fmtTime(f * len) end
+	end
+end, function(f)
+	seeking = false
+	local o = mediaObject()
+	local _, len = getPosLen()
+	if o and len > 0 then
+		local target = math.clamp(f, 0, 0.99) * len
+		pcall(function() o.TimePosition = target end)
+		State.endedLock = false
+	end
+end)
+bindSlider(volumeSlider, function(f, isDrag)
+	if isDrag then
+		applyVolume(f)
+		saveConfig()
+	end
+end, nil)
+
+-- ===================== Arrastrar ventana / burbuja =====================
+local function makeDraggable(obj, headerObj, onTap)
+	local dragging = false
+	local dragStart = Vector2.zero
+	local objStartPos = obj.Position
+	local moved = 0
+	local function toTopLeft()
+		obj.AnchorPoint = Vector2.new(0, 0)
+		obj.Position = UDim2.new(0, obj.AbsolutePosition.X, 0, obj.AbsolutePosition.Y)
+		objStartPos = obj.Position
+	end
+	local handlers = {}
+	if typeof(headerObj) == "table" then
+		handlers = headerObj
+	else
+		handlers = { headerObj }
+	end
+	for _, hobj in ipairs(handlers) do
+		pcall(function() hobj.Active = true end)
+		hobj.InputBegan:Connect(function(input)
+			if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+				if obj.AnchorPoint == Vector2.new(0.5, 0.5) then toTopLeft() end
+				dragStart = input.Position
+				objStartPos = obj.Position
+				dragging = true
+				moved = 0
+			end
+		end)
+	end
+	UserInputService.InputChanged:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			local delta = input.Position - dragStart
+			moved = math.max(moved, math.abs(delta.X) + math.abs(delta.Y))
+			local cam = workspace.CurrentCamera
+			local vw, vh = 9999, 9999
+			if cam then vw, vh = cam.ViewportSize.X, cam.ViewportSize.Y end
+			local w, h = obj.AbsoluteSize.X, obj.AbsoluteSize.Y
+			local nx = math.clamp(objStartPos.X.Offset + delta.X, 4, math.max(4, vw - w - 4))
+			local ny = math.clamp(objStartPos.Y.Offset + delta.Y, 4, math.max(4, vh - h - 4))
+			obj.Position = UDim2.new(0, nx, 0, ny)
+		end
+	end)
+	UserInputService.InputEnded:Connect(function(input)
+		if dragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			local wasTap = moved < 10
+			dragging = false
+			if wasTap and onTap then onTap() end
+		end
+	end)
+end
+makeDraggable(win, { header, titleLbl, subLbl, logoOrb, logoTxt }, nil)
+makeDraggable(bubble, bubble, function() setWindowVisible(true) end)
+-- la burbuja tambien responde a Activated; makeDraggable.onTap cubre el toque tras arrastrar
+
+-- ===================== Loop visual / progreso =====================
+local connections = {}
+local lastSecond = -1
+local lastLayoutAbsY = -1
+connections[#connections + 1] = RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	pcall(function()
+		winGlow.AnchorPoint = win.AnchorPoint
+		winGlow.Position = win.Position
+		winGlow.Size = UDim2.new(0, win.AbsoluteSize.X + 14, 0, win.AbsoluteSize.Y + 14)
+	end)
+	if win.AbsoluteSize.Y > 10 and math.abs(win.AbsoluteSize.Y - lastLayoutAbsY) > 4 then
+		lastLayoutAbsY = win.AbsoluteSize.Y
+		layoutCard()
+		layoutBottom()
+	end
+	for i = #activeToasts, 1, -1 do
+		local e = activeToasts[i]
+		if e.dead then
+			if not e.frame.Parent or t >= e.expires then
+				if e.frame.Parent then pcall(function() e.frame:Destroy() end) end
+				table.remove(activeToasts, i)
+			end
+		elseif not e.frame.Parent then
+			table.remove(activeToasts, i)
+		elseif t >= e.expires then
+			e.dead = true
+			pcall(function() e.frame:Destroy() end)
+			table.remove(activeToasts, i)
+		elseif not e.faded and t >= e.expires - 0.4 then
+			e.faded = true
+			pcall(function()
+				TweenService:Create(e.frame, TweenInfo.new(0.4), { GroupTransparency = 1 }):Play()
+				TweenService:Create(e.stroke, TweenInfo.new(0.4), { Transparency = 1 }):Play()
+			end)
+		end
+	end
+	if muteApi.tick then muteApi.tick(t) end
+	if searching and searchStartedAt > 0 and t - searchStartedAt > 20 then
+		searching = false
+		searchStartedAt = 0
+		setStatus("La búsqueda tardó demasiado. Toca BUSCAR de nuevo.", C.rose)
+	end
+	if statusErrorAt > 0 and t >= statusErrorAt then
+		statusErrorAt = 0
+		if statusSeq == statusErrorSeq then
+			if isMediaPlaying() then
+				statusLbl.Text = "Reproduciendo"
+				statusDot.BackgroundColor3 = C.green
+			else
+				statusLbl.Text = "Listo"
+				statusDot.BackgroundColor3 = C.cyan
+			end
+		end
+	end
+	for _, g in ipairs(rgbGradients) do
+		pcall(function() g.Rotation = (t * 28) % 360 end)
+	end
+	local pos, len = getPosLen()
+	if len > 0 and not progressSlider.dragging and not seeking then
+		progressSlider.setFraction(pos / len)
+		local sec = math.floor(pos)
+		if sec ~= lastSecond then
+			lastSecond = sec
+			timeCurLbl.Text = fmtTime(pos)
+			timeTotLbl.Text = fmtTime(len)
+		end
+		if isMediaPlaying() and not State.loop and pos >= len - 0.08 and pos > 0 then
+			if not State.endedLock then
+				State.endedLock = true
+				updatePlayIcon()
+				if #State.queue > 1 then
+					playAdjacent(1)
+				else
+					setStatus("Finalizado", C.cyan)
+					pcall(function() local o = mediaObject() if o then o:Pause() end end)
+					updatePlayIcon()
+				end
+			end
+		end
+	end
+	-- ecualizador
+	local playing = isMediaPlaying()
+	for i, bar in ipairs(eqBars) do
+		local hgt = 6
+		if playing then
+			hgt = 6 + (math.abs(math.sin(t * (2.1 + i * 0.55) + i * 1.7)) * 20)
+		end
+		pcall(function() bar.Size = UDim2.new(0, 5, 0, hgt) end)
+	end
+	local pulse = 0.85 + math.sin(t * 4) * 0.15
+	pcall(function() coverStroke.Transparency = playing and (0.05) or (1 - pulse) * 0.5 end)
+end)
+
+-- ===================== Arranque =====================
+layoutCard()
+layoutBottom()
+do
+	local cam0 = workspace.CurrentCamera
+	if cam0 and cam0.GetPropertyChangedSignal then
+		pcall(function()
+			cam0:GetPropertyChangedSignal("ViewportSize"):Connect(function()
+				updateCompactMode()
+				layoutCard()
+				layoutBottom()
+				clampWindowPosition()
+			end)
+		end)
+	end
+end
+applyVolume(State.volume)
+if muteApi.refresh then muteApi.refresh() end
+if State.muteGame and muteApi.set then muteApi.set(true, true) end
+renderCurrentList()
+setStatus(requestFn and "Listo" or "Listo (sin request(): solo busqueda)", requestFn and C.green or C.rose)
+if not requestFn then
+	task.spawn(function()
+		task.wait(0.6)
+		showToast("Este executor no expone request(): la descarga puede fallar. Prueba en Delta actualizado.", "error")
+	end)
+end
+task.spawn(function()
+	task.wait(0.4)
+	-- Comprobacion ligera de conectividad (no bloquea la UI)
+	local body, status = httpCall({ Url = YMP_BASE .. "/", Method = "GET", Headers = baseHeaders() })
+	if body then
+		netDot.BackgroundColor3 = C.green
+	else
+		netDot.BackgroundColor3 = C.rose
+		showToast("Sin conexión con el servidor de búsqueda (HTTP " .. tostring(status) .. "). Revisa tu internet.", "error")
+	end
+end)
+
+GEN.__TokitoMusicPlayerCleanup = function()
+	for _, c in ipairs(connections) do pcall(function() c:Disconnect() end) end
+	pcall(function() if muteApi.set then muteApi.set(false, true) end end)
+	pcall(function() stopMedia(true) end)
+	if gui and gui.Parent then gui:Destroy() end
+end
+GEN.__TokitoMusicPlayerGui = gui
